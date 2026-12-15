@@ -126,7 +126,7 @@ function renderAdmin(){
   const pr=rows.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
   $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
 }
-function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','pub'].forEach(k=>$('t_'+k).hidden=k!==t)}
+function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub'].forEach(k=>$('t_'+k).hidden=k!==t)}
 function startEdit(src,x){
   edit={src,id:x.id};fillForm('a_',x);
   $('editBanner').hidden=false;$('editBanner').textContent=src==='sub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
@@ -205,6 +205,69 @@ $('af').addEventListener('submit',async e=>{
     else{await F.addDoc(F.collection(fs,'theses'),{...rec,added:F.serverTimestamp()});fillForm('a_',null);say('a_','نُشرت الرسالة في الفهرس.','#1f7a4a')}
   }catch(err){console.error(err);say('a_','لم يُحفظ: تأكد أن حسابك مسجّل مشرفًا.','var(--red)')}
   $('a_save').disabled=false;
+});
+
+/* ---------- add from pasted text ---------- */
+const SPEC_MAP=[[/عقيد|اعتقاد|فرق|أديان|ملل/,'العقيدة'],[/سنة|سنّة|حديث/,'الحديث وعلومه'],[/قرآن|تفسير|قراءات/,'التفسير وعلوم القرآن'],[/أصول الفقه|فقه|قضاء|أسرة|أحوال شخصية/,'الفقه وأصوله'],[/دعوة|ثقافة/,'الدعوة والثقافة الإسلامية'],[/نحو|صرف/,'النحو والصرف'],[/أدب|نقد|بلاغة/,'الأدب والنقد'],[/لغة|عربية/,'اللغة العربية وآدابها'],[/تاريخ|حضارة|سيرة/,'التاريخ والحضارة'],[/تربي/,'التربية'],[/اقتصاد|مصرف/,'الاقتصاد الإسلامي'],[/أنظمة|نظام|قانون|سياسة شرعية/,'القانون والشريعة'],[/اجتماع/,'العلوم الاجتماعية']];
+const mapSpec=t=>{for(const [re,v] of SPEC_MAP)if(re.test(t))return v;return ''};
+const isDeg=c=>/^(ال)?(ماجستير|ماجيستير|دكتوراه|دكتوراة|ليسانس|بكالوريوس|دبلوم)/.test(c);
+const normDeg=c=>/ماج/.test(c)?'ماجستير':/دكتور/.test(c)?'دكتوراه':/ليسانس|بكالوريوس/.test(c)?'بكالوريوس / ليسانس':/دبلوم/.test(c)?'دبلوم عالٍ':c;
+const isSup=c=>/^(أ\s*\.?\s*د|أ\.د|د\s*\.|د\/|أ\s*\.|الدكتور|الأستاذ|بروف)/.test(c);
+const isSpecCell=c=>c.split(/\s+/).length<=4&&!!mapSpec(c)&&!isSup(c)&&!isDeg(c);
+function parseLine(line){
+  let cells=line.includes('\t')?line.split('\t'):line.includes('|')?line.split('|'):line.split(/\s{2,}/);
+  cells=cells.map(c=>c.replace(/\s+/g,' ').trim()).filter(c=>c&&!/^\d+$/.test(c));
+  if(!cells.length)return null;
+  const r={title:'',author:'',degree:'',spec:'',sup:'',fac:''},used=new Set();
+  const di=cells.findIndex(isDeg);if(di>=0){r.degree=normDeg(cells[di]);used.add(di)}
+  const si=cells.findIndex((c,i)=>!used.has(i)&&isSup(c));if(si>=0){r.sup=cells[si];used.add(si)}
+  // specialty: first short cell that maps to a known field (usually the first column)
+  const pi=cells.findIndex((c,i)=>!used.has(i)&&isSpecCell(c)&&(i===0||i<di||di<0));
+  if(pi>=0){r.spec=mapSpec(cells[pi]);used.add(pi)}
+  let rest=cells.map((c,i)=>[c,i]).filter(([,i])=>!used.has(i));
+  if(rest.length){const t=rest.reduce((a,b)=>b[0].length>a[0].length?b:a);r.title=t[0];used.add(t[1]);rest=rest.filter(x=>x[1]!==t[1])}
+  // author: the cell just before the degree, otherwise the shortest name-like cell before the title
+  let ai=rest.find(([,i])=>di>=0&&i===di-1)||rest.find(([c])=>c.split(' ').length<=6);
+  if(ai){r.author=ai[0];used.add(ai[1]);rest=rest.filter(x=>x[1]!==ai[1])}
+  if(rest.length)r.fac=rest.map(x=>x[0]).join('، ');
+  if(!r.spec)r.spec=mapSpec(r.fac+' '+r.title)||'أخرى';
+  if(!r.degree)r.degree='ماجستير';
+  return r;
+}
+let txRows=[];
+const TXK=[['title','العنوان','full'],['author','الباحث'],['degree','الدرجة','',DEG],['spec','التخصص','',SPEC],['sup','المشرف'],['uni','الجامعة'],['fac','الكلية / المسار'],['country','البلد'],['year','السنة']];
+const titleKey=t=>norm(t).replace(/[^\p{L}\p{N}]+/gu,'');
+function renderTx(){
+  const have=new Set(rows.map(r=>titleKey(r.title)));
+  if(!txRows.length){$('txOut').innerHTML='';return}
+  $('txOut').innerHTML='<div class="txhead" style="margin:16px 0 8px"><b>النتيجة: '+txRows.length+' رسالة</b><span class="note">راجع الخانات وصحّح ما يلزم قبل النشر.</span></div>'+
+    txRows.map((r,i)=>'<div class="row" data-i="'+i+'"><div class="txhead"><b>'+(i+1)+'</b>'+(have.has(titleKey(r.title))?'<span class="warn">منشورة سابقًا في الفهرس</span>':'')+'<button class="ghost" type="button" data-del="'+i+'">حذف من القائمة</button></div><div class="txrow">'+
+    TXK.map(([k,l,c,opt])=>'<label class="'+(c||'')+'">'+l+(opt?'<select data-k="'+k+'">'+[...new Set([r[k],...opt])].filter(Boolean).map(v=>'<option'+(v===r[k]?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':'<input data-k="'+k+'" value="'+esc(r[k]||'')+'">')+'</label>').join('')+
+    '</div></div>').join('')+
+    '<div class="acts"><button class="btn ok" type="button" id="txPub">نشر '+txRows.length+' في الفهرس</button><span class="msg" id="txMsg" role="status"></span></div>';
+}
+const remember=(k,v)=>{try{localStorage.setItem('chadTheses.'+k,v)}catch(_){}};
+const recall=(k,d)=>{try{return localStorage.getItem('chadTheses.'+k)??d}catch(_){return d}};
+$('txUni').value=recall('txUni','جامعة القصيم');$('txCountry').value=recall('txCountry','السعودية');
+$('txGo').addEventListener('click',()=>{
+  const uni=$('txUni').value.trim(),country=$('txCountry').value.trim();remember('txUni',uni);remember('txCountry',country);
+  txRows=$('txIn').value.split(/\r?\n/).map(parseLine).filter(r=>r&&r.title).map(r=>({...r,uni,country,year:''}));
+  if(!txRows.length){$('txOut').innerHTML='<p class="warn">لم أجد أسطرًا صالحة؛ تأكد أن كل رسالة في سطر مستقل.</p>';return}
+  renderTx();
+});
+$('txClear').addEventListener('click',()=>{$('txIn').value='';txRows=[];renderTx()});
+$('txOut').addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!el)return;const i=+el.closest('[data-i]').dataset.i;txRows[i][el.dataset.k]=el.value});
+$('txOut').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-del]');if(d){txRows.splice(+d.dataset.del,1);renderTx();return}
+  if(e.target.id!=='txPub')return;
+  const btn=e.target,m=$('txMsg');
+  const bad=txRows.findIndex(r=>!r.title||!r.author);if(bad>=0){m.style.color='var(--red)';m.textContent='الرسالة '+(bad+1)+' ينقصها العنوان أو اسم الباحث.';return}
+  btn.disabled=true;m.style.color='';m.textContent='جارٍ النشر…';
+  try{
+    for(let s=0;s<txRows.length;s+=400){const b=F.writeBatch(fs);txRows.slice(s,s+400).forEach(r=>b.set(F.doc(F.collection(fs,'theses')),{...pick(r),added:F.serverTimestamp()}));await b.commit()}
+    const n=txRows.length;txRows=[];$('txIn').value='';renderTx();
+    $('txOut').innerHTML='<p class="msg" style="color:#1f7a4a">نُشرت '+n+' رسالة في الفهرس.</p>';
+  }catch(err){console.error(err);btn.disabled=false;m.style.color='var(--red)';m.textContent='تعذّر النشر؛ تأكد أنك داخل بحساب المشرف.'}
 });
 
 /* login */
