@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function optStr(m, k, n) {
+      return !(k in m) || (m[k] is string && m[k].size() <= n);
+    }
+
+    function validSubmission(m) {
+      return m.keys().hasOnly(['title','author','degree','spec','sup','uni','fac','country','year','link','abs','status','submitted'])
+        && m.title is string && m.title.size() > 0 && m.title.size() <= 400
+        && m.author is string && m.author.size() > 0 && m.author.size() <= 200
+        && m.uni is string && m.uni.size() > 0 && m.uni.size() <= 200
+        && optStr(m, 'degree', 60) && optStr(m, 'spec', 80) && optStr(m, 'sup', 200)
+        && optStr(m, 'fac', 200) && optStr(m, 'country', 80) && optStr(m, 'year', 40)
+        && optStr(m, 'link', 500) && optStr(m, 'abs', 5000)
+        && m.status == 'pending'
+        && m.submitted == request.time;
+    }
+
+    // الفهرس المنشور: يقرؤه الجميع، ويكتبه المشرفون فقط
+    match /theses/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // المقترحات: يرسلها أي زائر بلا تسجيل، ولا يقرؤها أو يعدّلها إلا المشرفون
+    match /submissions/{id} {
+      allow create: if validSubmission(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // قائمة المشرفين: تُدار من لوحة Firebase فقط
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

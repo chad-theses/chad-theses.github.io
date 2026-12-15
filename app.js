@@ -1,0 +1,242 @@
+import { firebaseConfig } from './firebase-config.js';
+
+const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
+const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','أخرى'];
+const KEYS=['title','author','degree','spec','sup','uni','fac','country','year','link','abs'];
+const MAX={title:400,author:200,degree:60,spec:80,sup:200,uni:200,fac:200,country:80,year:40,link:500,abs:5000};
+const PER=12;
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+
+let F=null,fs=null,auth=null;            // firebase modules + instances
+let rows=[],page=1,cur=null,admin=false,user=null;
+let subs=[],edit=null,unsubAdmin=[];
+let ready=null;                          // null loading, true ok, false failed
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+const opts=(arr,first)=>(first?'<option value="">'+first+'</option>':'')+arr.map(v=>'<option>'+esc(v)+'</option>').join('');
+const ms=t=>!t?0:typeof t==='number'?t:t.toMillis?t.toMillis():0;
+const fmtDate=t=>ms(t)?new Date(ms(t)).toLocaleDateString('ar',{year:'numeric',month:'long',day:'numeric'}):'';
+const pick=x=>{const r={};KEYS.forEach(k=>r[k]=String(x[k]||'').slice(0,MAX[k]));return r};
+
+/* ---------- forms ---------- */
+const FIELDS=[['title','عنوان الرسالة / البحث',1,'full'],['author','اسم الباحث',1],['degree','الدرجة',1,'',DEG],['spec','التخصص',1,'',SPEC],['sup','المشرف'],['uni','الجامعة',1],['fac','الكلية / القسم'],['country','البلد'],['year','سنة المناقشة / النشر'],['link','رابط التحميل أو الاطلاع (يبدأ بـ https://)',0,'full'],['abs','الملخص',0,'full','ta']];
+const extra={uni:' list="uniList"',country:' list="countryList" placeholder="تشاد"',year:' placeholder="مثل: 1445ﻫ - 2023م"',link:' type="url" dir="ltr"'};
+function buildForm(p,btn,more){
+  return FIELDS.map(([k,l,r,c,t])=>'<label class="'+(c||'')+'">'+l+(r?' <span class="req">*</span>':'')+
+    (Array.isArray(t)?'<select id="'+p+k+'">'+opts(t,'اختر…')+'</select>':t==='ta'?'<textarea id="'+p+k+'" maxlength="'+MAX[k]+'"></textarea>':'<input id="'+p+k+'" maxlength="'+MAX[k]+'"'+(extra[k]||'')+'>')+'</label>').join('')+
+    (p==='i_'?'<input id="i_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none">':'')+
+    '<div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn red" type="submit" id="'+p+'save">'+btn+'</button>'+(more||'')+'<span class="msg" id="'+p+'msg" role="status"></span></div>';
+}
+function readForm(p){
+  const rec={};KEYS.forEach(k=>rec[k]=$(p+k).value.trim());rec.country=rec.country||'تشاد';
+  if(!rec.title||!rec.author||!rec.degree||!rec.spec||!rec.uni)return 'أكمل الحقول المعلّمة بنجمة.';
+  if(rec.link&&!/^https:\/\//i.test(rec.link))return 'الرابط يجب أن يبدأ بـ https://';
+  return pick(rec);
+}
+function fillForm(p,rec){KEYS.forEach(k=>{const el=$(p+k);const v=rec?.[k]||'';el.value=v;if(el.tagName==='SELECT'&&v&&el.value!==v){el.insertAdjacentHTML('beforeend','<option>'+esc(v)+'</option>');el.value=v}})}
+function say(p,t,c){const m=$(p+'msg');m.style.color=c||'';m.textContent=t}
+
+$('f').innerHTML=buildForm('i_','إرسال للمراجعة');
+$('af').innerHTML=buildForm('a_','نشر في الفهرس','<button class="ghost" type="button" id="aCancel" hidden>إلغاء التعديل</button>');
+$('fDeg').innerHTML=opts(DEG,'الكل');$('fSpec').innerHTML=opts(SPEC,'الكل');
+$('quick').innerHTML=SPEC.slice(0,6).map(s=>'<button type="button" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
+
+/* ---------- catalog ---------- */
+const tagCls=d=>d==='دكتوراه'?'tag d':d==='ماجستير'?'tag':'tag b';
+const uniq=k=>[...new Set(rows.map(r=>(r[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+function refreshSelect(id,vals){const el=$(id),v=el.value;el.innerHTML=opts(vals,'الكل');if(vals.includes(v))el.value=v}
+const metaLine=x=>'<span class="meta"><span class="'+tagCls(x.degree)+'">'+esc(x.degree)+'</span><span>'+esc(x.author)+'</span>'+(x.uni?'<span>'+esc(x.uni)+'</span>':'')+(x.year?'<span>'+esc(x.year)+'</span>':'')+(x.spec?'<span>'+esc(x.spec)+'</span>':'')+'</span>';
+
+function filtered(){
+  const q=norm($('q').value).split(/\s+/).filter(Boolean),d=$('fDeg').value,s=$('fSpec').value,u=$('fUni').value,c=$('fCountry').value;
+  const r=rows.filter(x=>(!d||x.degree===d)&&(!s||x.spec===s)&&(!u||x.uni===u)&&(!c||x.country===c)&&q.every(w=>norm([x.title,x.author,x.sup,x.uni,x.fac,x.abs,x.year].join(' ')).includes(w)));
+  const y=x=>parseInt((String(x.year||'').match(/\d{4}/g)||[0]).slice(-1)[0])||0;
+  const so=$('sort').value;
+  r.sort(so==='old'?(a,b)=>y(a)-y(b):so==='title'?(a,b)=>String(a.title).localeCompare(String(b.title),'ar'):so==='added'?(a,b)=>ms(b.added)-ms(a.added):(a,b)=>y(b)-y(a));
+  return r;
+}
+function render(){
+  const r=filtered(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
+  $('count').textContent=rows.length?('يُعرض '+r.length+' من '+rows.length):ready===false?'تعذّر الاتصال بقاعدة البيانات':ready===null?'جارٍ التحميل…':'';
+  if(!rows.length){
+    $('list').innerHTML=ready===null?'':'<div class="empty"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="14" height="44" rx="3" fill="#002664"/><rect x="25" y="10" width="14" height="44" rx="3" fill="#fecb00"/><rect x="42" y="10" width="14" height="44" rx="3" fill="#c60c30"/></svg><h3>الفهرس ينتظر أول رسالة</h3><p>لم تُنشر رسائل بعد. كن أول من يقترح رسالته أو بحثه.</p><a class="btn red" href="#add">أضف رسالة</a></div>';
+    $('pager').innerHTML='';return;
+  }
+  if(!r.length){$('list').innerHTML='<div class="empty"><h3>لا نتائج مطابقة</h3><p>جرّب كلمة أخرى أو امسح التصفية.</p></div>';$('pager').innerHTML='';return}
+  $('list').innerHTML=r.slice((page-1)*PER,page*PER).map(x=>'<button class="item" type="button" data-id="'+esc(x.id)+'"><span class="spine"></span><span><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'</span></button>').join('');
+  $('pager').innerHTML=pages>1?Array.from({length:pages},(_,i)=>'<button type="button" class="'+(i+1===page?'btn':'ghost')+'" data-p="'+(i+1)+'">'+(i+1)+'</button>').join(''):'';
+}
+function renderMeta(){
+  $('sAll').textContent=rows.length;$('sPhd').textContent=rows.filter(r=>r.degree==='دكتوراه').length;
+  $('sMa').textContent=rows.filter(r=>r.degree==='ماجستير').length;$('sUni').textContent=uniq('uni').length;
+  refreshSelect('fUni',uniq('uni'));refreshSelect('fCountry',uniq('country'));
+  $('uniList').innerHTML=uniq('uni').map(v=>'<option value="'+esc(v)+'">').join('');
+  $('countryList').innerHTML=[...new Set(['تشاد','السودان','السعودية','مصر','المغرب','الجزائر','ليبيا','الأردن','ماليزيا','تركيا',...uniq('country')])].map(v=>'<option value="'+esc(v)+'">').join('');
+  $('specGrid').innerHTML=SPEC.map(s=>'<button class="field" type="button" data-s="'+esc(s)+'"><b>'+esc(s)+'</b><span>'+rows.filter(r=>r.spec===s).length+'</span></button>').join('');
+}
+
+/* ---------- visitor's own submissions (kept in this browser) ---------- */
+const MINE='chadTheses.mine';
+const loadMine=()=>{try{return JSON.parse(localStorage.getItem(MINE)||'[]')}catch(_){return[]}};
+const saveMine=a=>{try{localStorage.setItem(MINE,JSON.stringify(a.slice(-50)))}catch(_){}};
+function renderMine(){
+  const mine=loadMine();if(!mine.length){$('mine').innerHTML='';return}
+  const pub=new Set(rows.map(r=>r.id));
+  $('mine').innerHTML='<h3 style="margin-top:18px;font-size:22px">ما أرسلتَه من هذا الجهاز</h3>'+mine.slice().reverse().map(x=>'<div class="row"><b>'+esc(x.title)+'</b><span class="meta"><span class="'+(pub.has(x.id)?'tag':'tag b')+'">'+(pub.has(x.id)?'منشورة':'قيد المراجعة')+'</span><span>'+esc(fmtDate(x.at))+'</span></span></div>').join('');
+}
+
+/* ---------- dialog ---------- */
+const citation=x=>[x.author,'، ',x.title,'، ',x.degree,x.fac?'، '+x.fac:'',x.uni?'، '+x.uni:'',x.country?'، '+x.country:'',x.year?'، '+x.year:'','.'].join('');
+function openItem(id){
+  const x=rows.find(r=>r.id===id);if(!x)return;cur=x;
+  $('dTitle').textContent=x.title;$('dSub').textContent=x.author;
+  const f=[['الدرجة',x.degree],['التخصص',x.spec],['المشرف',x.sup],['الجامعة',x.uni],['الكلية / القسم',x.fac],['البلد',x.country],['السنة',x.year]].filter(p=>p[1]);
+  $('dList').innerHTML=f.map(p=>'<dt>'+esc(p[0])+'</dt><dd>'+esc(p[1])+'</dd>').join('');
+  $('dAbs').innerHTML=x.abs?'<b>الملخص</b><p style="margin:4px 0 0;white-space:pre-line">'+esc(x.abs)+'</p>':'';
+  $('dCite').textContent=citation(x);
+  const ok=/^https:\/\//i.test(x.link||'');$('dLink').style.display=ok?'':'none';if(ok)$('dLink').href=x.link;
+  $('dDel').style.display=admin?'':'none';$('dDel').textContent='تعديل في لوحة التحكم';$('dCopy').textContent='نسخ التوثيق';
+  $('dlg').showModal();
+}
+function goSpec(s){$('fSpec').value=s;page=1;render();$('catalog').scrollIntoView()}
+
+/* ---------- admin ---------- */
+const pending=()=>subs.filter(s=>(s.status||'pending')==='pending');
+function renderAdmin(){
+  if(!admin)return;
+  const pend=pending().sort((a,b)=>ms(a.submitted)-ms(b.submitted));
+  $('kPend').textContent=pend.length;$('kPub').textContent=rows.length;
+  $('kRej').textContent=subs.filter(s=>s.status==='rejected').length;
+  $('navPend').textContent=pend.length||'';
+  $('t_pend').innerHTML=pend.length?pend.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+
+    (x.sup||x.fac?'<p>'+esc([x.sup?'المشرف: '+x.sup:'',x.fac].filter(Boolean).join(' — '))+'</p>':'')+
+    (x.abs?'<p>'+esc(x.abs.length>260?x.abs.slice(0,260)+'…':x.abs)+'</p>':'')+
+    (/^https:\/\//i.test(x.link||'')?'<p><a href="'+esc(x.link)+'" target="_blank" rel="noopener">الرابط المرفق</a></p>':'')+
+    '<p>أُرسلت في '+esc(fmtDate(x.submitted))+'</p><div class="acts"><button class="btn ok" type="button" data-a="ok" data-id="'+esc(x.id)+'">قبول ونشر</button><button class="btn" type="button" data-a="ed" data-id="'+esc(x.id)+'">تعديل ثم نشر</button><button class="ghost" type="button" data-a="no" data-id="'+esc(x.id)+'">رفض</button></div></div>').join('')
+    :'<div class="empty"><h3>لا رسائل بانتظار المراجعة</h3><p>ستظهر هنا الرسائل التي يقترحها الزوار.</p></div>';
+  const q=norm($('pq').value);
+  const pr=rows.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
+  $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
+}
+function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','pub'].forEach(k=>$('t_'+k).hidden=k!==t)}
+function startEdit(src,x){
+  edit={src,id:x.id};fillForm('a_',x);
+  $('editBanner').hidden=false;$('editBanner').textContent=src==='sub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
+  $('a_save').textContent=src==='sub'?'حفظ ونشر':'حفظ التعديل';$('aCancel').hidden=false;say('a_','');
+  tab('new');$('admin').scrollIntoView();
+}
+function endEdit(){edit=null;fillForm('a_',null);$('editBanner').hidden=true;$('a_save').textContent='نشر في الفهرس';$('aCancel').hidden=true}
+async function approve(id,rec,submitted){
+  const b=F.writeBatch(fs);
+  b.set(F.doc(fs,'theses',id),{...pick(rec),added:F.serverTimestamp(),submitted:submitted||null});
+  b.update(F.doc(fs,'submissions',id),{status:'approved'});
+  await b.commit();
+}
+const armed={};
+function confirm2(btn,key,label){if(armed[key])return true;armed[key]=1;btn.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{delete armed[key];if(btn.isConnected)btn.textContent=label},4000);return false}
+
+/* ---------- events ---------- */
+['q','fDeg','fSpec','fUni','fCountry','sort'].forEach(id=>$(id).addEventListener('input',()=>{page=1;render()}));
+$('reset').addEventListener('click',()=>{['q','fDeg','fSpec','fUni','fCountry'].forEach(id=>$(id).value='');page=1;render()});
+$('heroSearch').addEventListener('submit',e=>{e.preventDefault();$('q').value=$('q0').value;page=1;render();$('catalog').scrollIntoView()});
+$('quick').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)goSpec(b.dataset.s)});
+$('specGrid').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)goSpec(b.dataset.s)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openItem(b.dataset.id)});
+$('pager').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){page=+b.dataset.p;render();$('catalog').scrollIntoView()}});
+$('dClose').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+$('dCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('dCite').textContent);$('dCopy').textContent='تم النسخ'}catch(_){$('dCopy').textContent='تعذّر النسخ، انسخه يدويًا'}});
+$('dDel').addEventListener('click',()=>{$('dlg').close();if(cur)startEdit('pub',cur)});
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if($('i_hp').value)return;                       // spam trap
+  const rec=readForm('i_');if(typeof rec==='string')return say('i_',rec,'var(--red)');
+  if(!ready)return say('i_','الموقع غير متصل بقاعدة البيانات الآن؛ أعد المحاولة لاحقًا.','var(--red)');
+  $('i_save').disabled=true;say('i_','جارٍ الإرسال…');
+  try{
+    const ref=await F.addDoc(F.collection(fs,'submissions'),{...rec,status:'pending',submitted:F.serverTimestamp()});
+    saveMine([...loadMine(),{id:ref.id,title:rec.title,at:Date.now()}]);renderMine();
+    fillForm('i_',null);say('i_','وصلت رسالتك، وستُنشر بعد مراجعة الإدارة. جزاك الله خيرًا.','#1f7a4a');
+  }catch(err){console.error(err);say('i_','لم تُرسل؛ تحقق من الاتصال وأعد المحاولة.','var(--red)')}
+  $('i_save').disabled=false;
+});
+
+$('t_pend').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const x=subs.find(s=>s.id===b.dataset.id);if(!x)return;
+  try{
+    if(b.dataset.a==='ok'){b.disabled=true;await approve(x.id,x,x.submitted)}
+    else if(b.dataset.a==='ed')startEdit('sub',x);
+    else if(b.dataset.a==='no'){if(!confirm2(b,'no'+x.id,'رفض'))return;b.disabled=true;await F.updateDoc(F.doc(fs,'submissions',x.id),{status:'rejected'})}
+  }catch(err){console.error(err);b.disabled=false;b.textContent='تعذّر التنفيذ'}
+});
+$('pubList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const x=rows.find(s=>s.id===b.dataset.id);if(!x)return;
+  if(b.dataset.a==='pe')return startEdit('pub',x);
+  if(!confirm2(b,'pd'+x.id,'حذف'))return;
+  try{b.disabled=true;await F.deleteDoc(F.doc(fs,'theses',x.id))}catch(err){console.error(err);b.disabled=false;b.textContent='تعذّر الحذف'}
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
+$('pq').addEventListener('input',renderAdmin);
+$('aCancel').addEventListener('click',()=>{endEdit();tab('pend')});
+$('af').addEventListener('submit',async e=>{
+  e.preventDefault();const rec=readForm('a_');if(typeof rec==='string')return say('a_',rec,'var(--red)');
+  $('a_save').disabled=true;say('a_','جارٍ الحفظ…');
+  try{
+    if(edit?.src==='sub'){const x=subs.find(s=>s.id===edit.id);await approve(edit.id,rec,x?.submitted);endEdit();say('a_','نُشرت الرسالة.','#1f7a4a');tab('pend')}
+    else if(edit?.src==='pub'){await F.updateDoc(F.doc(fs,'theses',edit.id),{...rec,edited:F.serverTimestamp()});endEdit();say('a_','حُفظ التعديل.','#1f7a4a')}
+    else{await F.addDoc(F.collection(fs,'theses'),{...rec,added:F.serverTimestamp()});fillForm('a_',null);say('a_','نُشرت الرسالة في الفهرس.','#1f7a4a')}
+  }catch(err){console.error(err);say('a_','لم يُحفظ: تأكد أن حسابك مسجّل مشرفًا.','var(--red)')}
+  $('a_save').disabled=false;
+});
+
+/* login */
+function showLogin(){ $('login').hidden=false;$('login').scrollIntoView() }
+function route(){ if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
+window.addEventListener('hashchange',route);
+$('loginBtn').addEventListener('click',async()=>{
+  if(!ready){$('loginTxt').textContent='قاعدة البيانات غير متصلة.';return}
+  try{await F.signInWithPopup(auth,new F.GoogleAuthProvider())}
+  catch(err){console.error(err);$('loginTxt').textContent='تعذّر الدخول: '+(err.code||'خطأ غير معروف')}
+});
+const doLogout=()=>F&&F.signOut(auth);
+$('logout').addEventListener('click',doLogout);$('logout2').addEventListener('click',doLogout);
+
+async function onUser(u){
+  user=u;unsubAdmin.forEach(f=>f());unsubAdmin=[];admin=false;subs=[];
+  $('admin').hidden=true;$('navAdmin').hidden=true;$('uidBox').hidden=true;$('logout2').hidden=!u;$('loginBtn').hidden=!!u;
+  if(!u){$('loginTxt').textContent='سجّل الدخول بحساب Google المعتمد مشرفًا على الموقع.';return}
+  try{admin=(await F.getDoc(F.doc(fs,'admins',u.uid))).exists()}catch(_){admin=false}
+  if(!admin){
+    $('loginTxt').textContent='هذا الحساب ليس مشرفًا بعد.';
+    const box=$('uidBox');box.hidden=false;
+    box.innerHTML='<span>لتفعيله: أنشئ في Firestore مجموعة <b dir="ltr">admins</b> ووثيقة معرّفها:</span><code dir="ltr" id="uidTxt"></code><button class="ghost" type="button" id="uidCopy">نسخ</button>';
+    $('uidTxt').textContent=u.uid;
+    $('uidCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.uid);$('uidCopy').textContent='تم النسخ'}catch(_){}});
+    return;
+  }
+  $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;
+  unsubAdmin.push(F.onSnapshot(F.collection(fs,'submissions'),snap=>{subs=snap.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},err=>console.error(err)));
+  renderAdmin();route();
+}
+
+/* ---------- boot ---------- */
+renderMeta();render();renderMine();route();
+(async()=>{
+  try{
+    if(!firebaseConfig||!firebaseConfig.projectId)throw new Error('missing firebase config');
+    const [app,store,au]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-firestore.js'),import(SDK+'firebase-auth.js')]);
+    F={...store,...au};
+    const a=app.initializeApp(firebaseConfig);
+    fs=store.getFirestore(a);auth=au.getAuth(a);
+    ready=true;
+    F.onSnapshot(F.collection(fs,'theses'),snap=>{
+      rows=snap.docs.map(d=>({...d.data(),id:d.id}));
+      renderMeta();render();renderMine();renderAdmin();
+    },err=>{console.error(err);ready=false;render()});
+    au.onAuthStateChanged(auth,onUser);
+    route();
+  }catch(err){console.error(err);ready=false;render()}
+})();
