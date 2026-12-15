@@ -66,7 +66,14 @@ nav a.cta{background:var(--gold);color:var(--blue);font-weight:700}
 .layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 aside{background:var(--soft);border-radius:14px;padding:18px;display:grid;gap:16px}
-aside h3{font-size:18px}
+.flt summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700}
+.flt summary::-webkit-details-marker{display:none}
+.flt summary::after{content:"";margin-inline-start:auto;width:9px;height:9px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.flt[open] summary::after{transform:rotate(-135deg)}
+.fbody{display:grid;gap:16px;margin-top:16px}
+@media(min-width:901px){.flt summary{pointer-events:none;border:0;background:none;padding:0;min-height:0;font:700 18px/1.3 Amiri,serif}.flt summary::after{display:none}}
+@media(max-width:900px){aside{padding:14px;gap:12px}}
+@media(prefers-reduced-motion:reduce){.flt summary::after{transition:none}}
 label{display:grid;gap:6px;font-weight:500}
 select,input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
 textarea{min-height:120px;resize:vertical}
@@ -211,13 +218,14 @@ dialog::backdrop{background:#000a}
     <label style="min-width:180px">الترتيب<select id="sort"><option value="new">الأحدث سنةً</option><option value="old">الأقدم سنةً</option><option value="title">العنوان (أ–ي)</option><option value="added">آخر ما أضيف</option></select></label></div>
   <div class="layout">
     <aside>
-      <h3>تصفية النتائج</h3>
       <label>كلمة البحث<input id="q" type="search" placeholder="عنوان، باحث، مشرف…"></label>
+      <details class="flt" id="flt"><summary>تصفية النتائج <span class="badge" id="fN"></span></summary><div class="fbody">
       <label>الدرجة<select id="fDeg"><option value="">الكل</option></select></label>
       <label>التخصص<select id="fSpec"><option value="">الكل</option></select></label>
       <label>الجامعة<select id="fUni"><option value="">الكل</option></select></label>
       <label>البلد<select id="fCountry"><option value="">الكل</option></select></label>
       <button class="ghost" id="reset" type="button">مسح التصفية</button>
+      </div></details>
     </aside>
     <div><div class="list" id="list"></div><div class="pager" id="pager"></div></div>
   </div>

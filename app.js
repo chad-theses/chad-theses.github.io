@@ -43,6 +43,8 @@ $('af').innerHTML=buildForm('a_','نشر في الفهرس','<button class="ghos
 $('fDeg').innerHTML=opts(DEG,'الكل');$('fSpec').innerHTML=opts(SPEC,'الكل');
 $('quick').innerHTML=SPEC.slice(0,6).map(s=>'<button type="button" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
 
+/* filters: open on wide screens, folded on phones */
+{const mq=matchMedia('(min-width:901px)');const sync=()=>{if(mq.matches)$('flt').open=true;else $('flt').open=false};sync();mq.addEventListener?.('change',sync)}
 /* ---------- catalog ---------- */
 const tagCls=d=>d==='دكتوراه'?'tag d':d==='ماجستير'?'tag':'tag b';
 const uniq=k=>[...new Set(rows.map(r=>(r[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
@@ -57,7 +59,8 @@ function filtered(){
   r.sort(so==='old'?(a,b)=>y(a)-y(b):so==='title'?(a,b)=>String(a.title).localeCompare(String(b.title),'ar'):so==='added'?(a,b)=>ms(b.added)-ms(a.added):(a,b)=>y(b)-y(a));
   return r;
 }
-function render(){
+function fCount(){const n=['fDeg','fSpec','fUni','fCountry'].filter(id=>$(id).value).length;$('fN').textContent=n||''}
+function render(){fCount();
   const r=filtered(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   $('count').textContent=rows.length?('يُعرض '+r.length+' من '+rows.length):ready===false?'تعذّر الاتصال بقاعدة البيانات':ready===null?'جارٍ التحميل…':'';
   if(!rows.length){
