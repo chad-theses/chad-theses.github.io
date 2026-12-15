@@ -302,6 +302,7 @@ async function onUser(u){
 }
 
 /* ---------- boot ---------- */
+{const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}
 {const qs=new URLSearchParams(location.search).get('q');if(qs){$('q').value=qs;$('q0').value=qs}}
 renderMeta();render();renderMine();route();
 (async()=>{
