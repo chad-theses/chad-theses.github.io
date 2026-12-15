@@ -1,4 +1,4 @@
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, uploadUrl } from './firebase-config.js';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','أخرى'];
@@ -21,11 +21,28 @@ const fmtDate=t=>ms(t)?new Date(ms(t)).toLocaleDateString('ar',{year:'numeric',m
 const pick=x=>{const r={};KEYS.forEach(k=>r[k]=String(x[k]||'').slice(0,MAX[k]));return r};
 
 /* ---------- forms ---------- */
+const UPMB=25,UPTYPES=/\.(pdf|docx?)$/i;
+function upload(file,title,onPct){
+  return new Promise((res,rej)=>{
+    const rd=new FileReader();
+    rd.onerror=()=>rej('تعذّرت قراءة الملف.');
+    rd.onload=async()=>{
+      try{
+        const data=String(rd.result).split(',')[1]||'';
+        const r=await fetch(uploadUrl,{method:'POST',body:JSON.stringify({name:file.name,type:file.type,title,data})});
+        const j=await r.json();
+        if(j&&j.ok&&/^https:\/\//.test(j.url))res(j.url);else rej((j&&j.error)||'تعذّر رفع الملف.');
+      }catch(_){rej('تعذّر رفع الملف؛ تحقق من الاتصال وأعد المحاولة.')}
+    };
+    rd.readAsDataURL(file);
+  });
+}
 const FIELDS=[['title','عنوان الرسالة / البحث',1,'full'],['author','اسم الباحث',1],['degree','الدرجة',1,'',DEG],['spec','التخصص',1,'',SPEC],['sup','المشرف'],['uni','الجامعة',1],['fac','الكلية / القسم'],['country','البلد'],['year','سنة المناقشة / النشر'],['link','رابط التحميل أو الاطلاع (يبدأ بـ https://)',0,'full'],['abs','الملخص',0,'full','ta']];
 const extra={uni:' list="uniList"',country:' list="countryList" placeholder="تشاد"',year:' placeholder="مثل: 1445ﻫ - 2023م"',link:' type="url" dir="ltr"'};
 function buildForm(p,btn,more){
   return FIELDS.map(([k,l,r,c,t])=>'<label class="'+(c||'')+'"><span class="lt">'+l+(r?'<span class="req">*</span>':'')+'</span>'+
     (Array.isArray(t)?'<select id="'+p+k+'">'+opts(t,'اختر…')+'</select>':t==='ta'?'<textarea id="'+p+k+'" maxlength="'+MAX[k]+'"></textarea>':'<input id="'+p+k+'" maxlength="'+MAX[k]+'"'+(extra[k]||'')+'>')+'</label>').join('')+
+    (p==='i_'&&uploadUrl?'<label class="full upl"><span class="lt">ملف الرسالة أو البحث (اختياري)</span><input type="file" id="i_file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><small>PDF أو Word، وحجمه إلى '+UPMB+' ميغابايت. يُحفظ الملف ويُرفق رابطه بالرسالة عند نشرها.</small></label>':'')+
     (p==='i_'?'<input id="i_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none">':'')+
     '<div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn red" type="submit" id="'+p+'save">'+btn+'</button>'+(more||'')+'<span class="msg" id="'+p+'msg" role="status"></span></div>';
 }
@@ -161,11 +178,21 @@ $('f').addEventListener('submit',async e=>{
   if($('i_hp').value)return;                       // spam trap
   const rec=readForm('i_');if(typeof rec==='string')return say('i_',rec,'var(--red)');
   if(!ready)return say('i_','الموقع غير متصل بقاعدة البيانات الآن؛ أعد المحاولة لاحقًا.','var(--red)');
-  $('i_save').disabled=true;say('i_','جارٍ الإرسال…');
+  const file=$('i_file')?.files?.[0];
+  if(file){
+    if(!UPTYPES.test(file.name))return say('i_','الملف يجب أن يكون PDF أو Word.','var(--red)');
+    if(file.size>UPMB*1048576)return say('i_','حجم الملف أكبر من '+UPMB+' ميغابايت؛ ضع رابطه في خانة الرابط بدلًا من رفعه.','var(--red)');
+  }
+  $('i_save').disabled=true;say('i_',file?'جارٍ رفع الملف… قد يستغرق دقيقة':'جارٍ الإرسال…');
   try{
+    if(file){
+      let url;try{url=await upload(file,rec.title)}catch(m){say('i_',String(m),'var(--red)');$('i_save').disabled=false;return}
+      if(rec.link&&rec.link!==url)rec.abs=(rec.abs+(rec.abs?'\n':'')+'رابط آخر: '+rec.link).slice(0,MAX.abs);
+      rec.link=url;say('i_','رُفع الملف، جارٍ الإرسال…');
+    }
     const ref=await F.addDoc(F.collection(fs,'submissions'),{...rec,status:'pending',submitted:F.serverTimestamp()});
     saveMine([...loadMine(),{id:ref.id,title:rec.title,at:Date.now()}]);renderMine();
-    fillForm('i_',null);say('i_','وصلت رسالتك، وستُنشر بعد مراجعة الإدارة. جزاك الله خيرًا.','#1f7a4a');
+    fillForm('i_',null);if($('i_file'))$('i_file').value='';say('i_','وصلت رسالتك، وستُنشر بعد مراجعة الإدارة. جزاك الله خيرًا.','#1f7a4a');
   }catch(err){console.error(err);say('i_','لم تُرسل؛ تحقق من الاتصال وأعد المحاولة.','var(--red)')}
   $('i_save').disabled=false;
 });

@@ -7,3 +7,6 @@ export const firebaseConfig = {
   messagingSenderId: "178856366895",
   appId: "1:178856366895:web:ca22ab641295d5c92387da"
 };
+
+// رابط برنامج رفع الملفات (Google Apps Script). اتركه فارغًا لإخفاء خانة الرفع.
+export const uploadUrl = "";
