@@ -164,6 +164,73 @@ dialog::backdrop{background:#000a}
 .db dt{color:var(--mute)}.db dd{margin:0;font-weight:500}
 .cite{background:var(--soft);border-radius:10px;padding:12px;font-size:16px}
 .da{display:flex;gap:8px;flex-wrap:wrap;padding:0 22px 20px}
+
+/* ===== v2 design ===== */
+:root{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fecb00' stroke-width='1'%3E%3Crect x='17' y='17' width='30' height='30'/%3E%3Crect x='17' y='17' width='30' height='30' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M0 0l17 17M64 0L47 17M0 64l17-17M64 64L47 47'/%3E%3C/g%3E%3C/svg%3E");
+--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c9a000' d='M12 1l2.9 4.1L20 4l-1.1 5.1L23 12l-4.1 2.9L20 20l-5.1-1.1L12 23l-2.9-4.1L4 20l1.1-5.1L1 12l4.1-2.9L4 4l5.1 1.1z'/%3E%3C/svg%3E");
+--shadow:0 1px 2px #0f18300d,0 8px 24px #0f183014}
+header{background:#00204f;box-shadow:0 2px 12px #0003}
+.logo{font-size:26px}
+nav a{font-size:16px}
+@media(max-width:700px){
+ header .wrap{gap:4px;padding-block:8px}
+ .logo{font-size:21px}.logo svg{width:26px;height:26px}
+ nav{width:100%;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:2px}
+ nav::-webkit-scrollbar{display:none}
+ nav a{flex:none;font-size:15px;padding:6px 10px}
+}
+.hero{background:radial-gradient(120% 90% at 85% 10%,#0d3b8e 0,#002664 55%,#001a47 100%)}
+.hero::before{content:"";position:absolute;inset:0;background:var(--pat);opacity:.09;pointer-events:none}
+.hero .wrap{position:relative}
+.hero h1{font-size:clamp(44px,6.4vw,72px);text-shadow:0 2px 0 #0003}
+.hero h1::after{content:"";display:block;width:120px;height:4px;margin-top:14px;border-radius:4px;background:linear-gradient(90deg,var(--red) 0 33%,var(--gold) 33% 66%,#fff 66%)}
+.search{border-radius:14px;padding:7px;box-shadow:0 14px 40px #0006}
+.chips button{backdrop-filter:blur(2px)}
+.orn{height:14px;background:var(--pat) center/28px 28px,var(--gold);opacity:1}
+.stats{background:var(--gold)}
+.stats .wrap{gap:0;padding-block:22px}
+.stat{text-align:center;padding:4px 10px}
+.stat+.stat{border-inline-start:1px solid #00266433}
+.stat b{font-size:clamp(32px,4.4vw,46px)}
+@media(max-width:600px){.stat:nth-child(3){border-inline-start:0}.stats .wrap{row-gap:14px}}
+.head h2,.add h2{display:flex;align-items:center;gap:12px}
+.head h2::before,.add h2::before{content:"";flex:none;width:.7em;height:.7em;background:var(--star) center/contain no-repeat}
+aside{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.item{grid-template-columns:auto minmax(0,1fr) auto;padding:20px 22px 20px 18px;border-radius:16px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s,border-color .15s;align-items:center}
+.item:hover{transform:translateY(-2px);box-shadow:0 2px 4px #0f18301a,0 14px 30px #0f183022;border-color:var(--gold)}
+.item .spine{align-self:stretch;width:10px;border-radius:6px;background:var(--blue2)}
+.item.d-phd .spine{background:var(--red)}.item.d-ot .spine{background:var(--gold)}
+.kick{display:block;color:#a17f00;font-size:15px;font-weight:700;margin-bottom:2px}
+:root[data-theme=dark] .kick{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .kick{color:var(--gold)}}
+.item h3{font-size:clamp(21px,2.4vw,25px);line-height:1.45}
+.go{font-size:28px;color:var(--mute);line-height:1}
+.empty{background:var(--card);border-style:solid;border-width:1px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.empty::before{content:"";position:absolute;inset:0;background:var(--pat);opacity:.06;filter:hue-rotate(180deg) saturate(0)}
+.empty>*{position:relative}
+.fields{background:var(--soft);position:relative}
+.field{border-radius:14px;min-height:76px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s;justify-content:flex-start}
+.field::before{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:var(--star) center/18px no-repeat,#fecb0026}
+.field b{flex:1}
+.field:hover{transform:translateY(-2px);border-color:var(--gold)}
+.field span{background:var(--blue2);color:#fff;min-width:30px;text-align:center}
+.add form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:var(--shadow)}
+.lt{display:flex;gap:4px;align-items:baseline}
+.req{font-weight:700}
+.add ol{counter-reset:s;list-style:none;padding:0;display:grid;gap:10px}
+.add ol li{counter-increment:s;display:flex;gap:10px;align-items:baseline}
+.add ol li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--blue2);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+.about{position:relative;background:#00204f}
+.about::before{content:"";position:absolute;inset:0;background:var(--pat);opacity:.07;pointer-events:none}
+.about .wrap{position:relative}
+.about .wrap>div{background:#ffffff0d;border:1px solid #fecb0033;border-radius:16px;padding:22px}
+.about h3{display:flex;align-items:center;gap:10px}
+.about h3::before{content:"";width:22px;height:22px;flex:none;background:var(--star) center/contain no-repeat;filter:brightness(1.4)}
+footer .wrap{align-items:center}
+footer nav{margin:0;flex-wrap:wrap;width:auto;overflow:visible}
+footer nav a{color:#c8d2e6;font-size:15px;padding:4px 8px}
+@media(max-width:600px){#specGrid{grid-template-columns:1fr 1fr;gap:8px}.field{padding:10px;font-size:15px;min-height:64px}.field::before{display:none}}
+@media(prefers-reduced-motion:reduce){.item,.field{transition:none}.item:hover,.field:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -186,8 +253,8 @@ dialog::backdrop{background:#000a}
     <svg viewBox="0 0 440 340">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a3a8a"/><stop offset="1" stop-color="#002664"/></linearGradient>
       <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#fecb00"/></linearGradient></defs>
-      <rect width="440" height="340" rx="24" fill="url(#sky)"/>
-      <circle cx="330" cy="92" r="52" fill="url(#sun)" opacity=".95"/>
+      <clipPath id="arch"><path d="M0 340V170C0 70 100 6 220 0C340 6 440 70 440 170V340Z"/></clipPath><g clip-path="url(#arch)"><rect width="440" height="340" fill="url(#sky)"/>
+      <circle cx="318" cy="98" r="48" fill="url(#sun)" opacity=".95"/>
       <path d="M0 250 C80 225 150 240 220 228 C300 215 370 232 440 222 V340 H0Z" fill="#d9a441" opacity=".55"/>
       <path d="M0 275 C90 258 170 270 250 262 C330 254 390 266 440 260 V340 H0Z" fill="#c8892f"/>
       <!-- palm -->
@@ -208,11 +275,12 @@ dialog::backdrop{background:#000a}
       <!-- graduation cap -->
       <g transform="translate(232 70)"><path d="M0 30 L58 6 L116 30 L58 54Z" fill="#0b1222"/><path d="M22 40 V62 C40 76 76 76 94 62 V40 L58 54Z" fill="#16213d"/>
       <path d="M100 36 V70" stroke="#fecb00" stroke-width="3"/><circle cx="100" cy="74" r="6" fill="#fecb00"/></g>
-      <text x="250" y="320" text-anchor="middle" font-family="Amiri,serif" font-size="17" fill="#fff8">ماجستير · دكتوراه · بحوث محكّمة</text>
+      </g><path d="M3 340V170C3 72 102 9 220 3C338 9 437 72 437 170V340" fill="none" stroke="#fecb00" stroke-width="5"/><text x="220" y="322" text-anchor="middle" font-family="Amiri,serif" font-size="17" fill="#fff8">ماجستير · دكتوراه · بحوث محكّمة</text>
     </svg>
   </div>
 </div></section>
 
+<div class="orn" aria-hidden="true"></div>
 <div class="stats"><div class="wrap">
   <div class="stat"><b id="sAll">0</b><span>رسالة وبحث</span></div>
   <div class="stat"><b id="sPhd">0</b><span>دكتوراه</span></div>
@@ -285,7 +353,7 @@ dialog::backdrop{background:#000a}
 </div></section>
 
 <div class="flag" aria-hidden="true"><i style="background:#002664"></i><i style="background:#fecb00"></i><i style="background:#c60c30"></i></div>
-<footer class="band" style="padding-block:22px"><div class="wrap"><span>بحوث ورسائل التشاديين</span><span>فهرس علمي مفتوح للمساهمة</span></div></footer>
+<footer class="band" style="padding-block:22px"><div class="wrap"><span><b>بحوث ورسائل التشاديين</b> · فهرس علمي مفتوح للمساهمة</span><nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#add">أضف رسالة</a><a href="#about">عن الموقع</a></nav></div></footer>
 
 <dialog id="dlg"><div class="dh"><h3 id="dTitle"></h3><div id="dSub" style="color:#dbe4f7;margin-top:6px"></div></div>
   <div class="db"><dl id="dList"></dl><div id="dAbs"></div><div><b>صيغة التوثيق</b><div class="cite" id="dCite"></div></div></div>

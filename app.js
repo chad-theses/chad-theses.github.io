@@ -24,7 +24,7 @@ const pick=x=>{const r={};KEYS.forEach(k=>r[k]=String(x[k]||'').slice(0,MAX[k]))
 const FIELDS=[['title','عنوان الرسالة / البحث',1,'full'],['author','اسم الباحث',1],['degree','الدرجة',1,'',DEG],['spec','التخصص',1,'',SPEC],['sup','المشرف'],['uni','الجامعة',1],['fac','الكلية / القسم'],['country','البلد'],['year','سنة المناقشة / النشر'],['link','رابط التحميل أو الاطلاع (يبدأ بـ https://)',0,'full'],['abs','الملخص',0,'full','ta']];
 const extra={uni:' list="uniList"',country:' list="countryList" placeholder="تشاد"',year:' placeholder="مثل: 1445ﻫ - 2023م"',link:' type="url" dir="ltr"'};
 function buildForm(p,btn,more){
-  return FIELDS.map(([k,l,r,c,t])=>'<label class="'+(c||'')+'">'+l+(r?' <span class="req">*</span>':'')+
+  return FIELDS.map(([k,l,r,c,t])=>'<label class="'+(c||'')+'"><span class="lt">'+l+(r?'<span class="req">*</span>':'')+'</span>'+
     (Array.isArray(t)?'<select id="'+p+k+'">'+opts(t,'اختر…')+'</select>':t==='ta'?'<textarea id="'+p+k+'" maxlength="'+MAX[k]+'"></textarea>':'<input id="'+p+k+'" maxlength="'+MAX[k]+'"'+(extra[k]||'')+'>')+'</label>').join('')+
     (p==='i_'?'<input id="i_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none">':'')+
     '<div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn red" type="submit" id="'+p+'save">'+btn+'</button>'+(more||'')+'<span class="msg" id="'+p+'msg" role="status"></span></div>';
@@ -68,7 +68,7 @@ function render(){fCount();
     $('pager').innerHTML='';return;
   }
   if(!r.length){$('list').innerHTML='<div class="empty"><h3>لا نتائج مطابقة</h3><p>جرّب كلمة أخرى أو امسح التصفية.</p></div>';$('pager').innerHTML='';return}
-  $('list').innerHTML=r.slice((page-1)*PER,page*PER).map(x=>'<button class="item" type="button" data-id="'+esc(x.id)+'"><span class="spine"></span><span><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'</span></button>').join('');
+  $('list').innerHTML=r.slice((page-1)*PER,page*PER).map(x=>'<button class="item d-'+(x.degree==='دكتوراه'?'phd':x.degree==='ماجستير'?'ma':'ot')+'" type="button" data-id="'+esc(x.id)+'"><span class="spine"></span><span>'+(x.spec?'<span class="kick">'+esc(x.spec)+'</span>':'')+'<h3>'+esc(x.title)+'</h3>'+metaLine(x)+'</span><span class="go" aria-hidden="true">‹</span></button>').join('');
   $('pager').innerHTML=pages>1?Array.from({length:pages},(_,i)=>'<button type="button" class="'+(i+1===page?'btn':'ghost')+'" data-p="'+(i+1)+'">'+(i+1)+'</button>').join(''):'';
 }
 function renderMeta(){
