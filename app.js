@@ -73,7 +73,7 @@ function render(){fCount();
 }
 function renderMeta(){
   $('sAll').textContent=rows.length;$('sPhd').textContent=rows.filter(r=>r.degree==='دكتوراه').length;
-  $('sMa').textContent=rows.filter(r=>r.degree==='ماجستير').length;$('sUni').textContent=uniq('uni').length;
+  $('sMa').textContent=rows.filter(r=>r.degree==='ماجستير').length;$('sBa').textContent=rows.filter(r=>/بكالوريوس|ليسانس/.test(r.degree||'')).length;$('sUni').textContent=uniq('uni').length;
   refreshSelect('fUni',uniq('uni'));refreshSelect('fCountry',uniq('country'));
   $('uniList').innerHTML=uniq('uni').map(v=>'<option value="'+esc(v)+'">').join('');
   $('countryList').innerHTML=[...new Set(['تشاد','السودان','السعودية','مصر','المغرب','الجزائر','ليبيا','الأردن','ماليزيا','تركيا',...uniq('country')])].map(v=>'<option value="'+esc(v)+'">').join('');
@@ -210,8 +210,8 @@ $('af').addEventListener('submit',async e=>{
 /* ---------- add from pasted text ---------- */
 const SPEC_MAP=[[/عقيد|اعتقاد|فرق|أديان|ملل/,'العقيدة'],[/سنة|سنّة|حديث/,'الحديث وعلومه'],[/قرآن|تفسير|قراءات/,'التفسير وعلوم القرآن'],[/أصول الفقه|فقه|قضاء|أسرة|أحوال شخصية/,'الفقه وأصوله'],[/دعوة|ثقافة/,'الدعوة والثقافة الإسلامية'],[/نحو|صرف/,'النحو والصرف'],[/أدب|نقد|بلاغة/,'الأدب والنقد'],[/لغة|عربية/,'اللغة العربية وآدابها'],[/تاريخ|حضارة|سيرة/,'التاريخ والحضارة'],[/تربي/,'التربية'],[/اقتصاد|مصرف/,'الاقتصاد الإسلامي'],[/أنظمة|نظام|قانون|سياسة شرعية/,'القانون والشريعة'],[/اجتماع/,'العلوم الاجتماعية']];
 const mapSpec=t=>{for(const [re,v] of SPEC_MAP)if(re.test(t))return v;return ''};
-const isDeg=c=>/^(ال)?(ماجستير|ماجيستير|دكتوراه|دكتوراة|ليسانس|بكالوريوس|دبلوم)/.test(c);
-const normDeg=c=>/ماج/.test(c)?'ماجستير':/دكتور/.test(c)?'دكتوراه':/ليسانس|بكالوريوس/.test(c)?'بكالوريوس / ليسانس':/دبلوم/.test(c)?'دبلوم عالٍ':c;
+const isDeg=c=>/^(ال)?(ماجستير|ماجيستير|دكتوراه|دكتوراة|ليسانس|بكالوريوس|دبلوم|بحث تخرج|بحث التخرج|تخرج)/.test(c);
+const normDeg=c=>/ماج/.test(c)?'ماجستير':/دكتور/.test(c)?'دكتوراه':/ليسانس|بكالوريوس|تخرج/.test(c)?'بكالوريوس / ليسانس':/دبلوم/.test(c)?'دبلوم عالٍ':c;
 const isSup=c=>/^(أ\s*\.?\s*د|أ\.د|د\s*\.|د\/|أ\s*\.|الدكتور|الأستاذ|بروف)/.test(c);
 const isSpecCell=c=>c.split(/\s+/).length<=4&&!!mapSpec(c)&&!isSup(c)&&!isDeg(c);
 function parseLine(line){
