@@ -9,7 +9,7 @@ const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
 
 let F=null,fs=null,auth=null;            // firebase modules + instances
 let rows=[],page=1,cur=null,admin=false,user=null;
-let subs=[],edit=null,unsubAdmin=[];
+let subs=[],edit=null,unsubAdmin=[],imports=[];
 let ready=null;                          // null loading, true ok, false failed
 
 const $=id=>document.getElementById(id);
@@ -109,16 +109,19 @@ function goSpec(s){$('fSpec').value=s;page=1;render();$('catalog').scrollIntoVie
 const pending=()=>subs.filter(s=>(s.status||'pending')==='pending');
 function renderAdmin(){
   if(!admin)return;
+  const pub=new Set(rows.map(r=>r.id));
+  const imp=imports.filter(x=>x&&x.id&&!pub.has(x.id));
   const pend=pending().sort((a,b)=>ms(a.submitted)-ms(b.submitted));
   $('kPend').textContent=pend.length;$('kPub').textContent=rows.length;
   $('kRej').textContent=subs.filter(s=>s.status==='rejected').length;
-  $('navPend').textContent=pend.length||'';
-  $('t_pend').innerHTML=pend.length?pend.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+
+  $('navPend').textContent=(pend.length+imp.length)||'';
+  const impHtml=imp.length?'<div class="row" style="border:2px solid var(--gold)"><h3>رسائل جاهزة للنشر ('+imp.length+')</h3><p>أُعدّت مسبقًا لتُضاف إلى الفهرس؛ راجعها ثم انشرها.</p>'+imp.map(x=>'<div style="border-top:1px solid var(--line);padding-top:8px"><b>'+esc(x.title)+'</b>'+metaLine(x)+'</div>').join('')+'<div class="acts"><button class="btn ok" type="button" id="impGo">نشر '+(imp.length>1?'الكل':'الرسالة')+'</button><span class="msg" id="impMsg" role="status"></span></div></div>':'';
+  $('t_pend').innerHTML=impHtml+(pend.length?pend.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+
     (x.sup||x.fac?'<p>'+esc([x.sup?'المشرف: '+x.sup:'',x.fac].filter(Boolean).join(' — '))+'</p>':'')+
     (x.abs?'<p>'+esc(x.abs.length>260?x.abs.slice(0,260)+'…':x.abs)+'</p>':'')+
     (/^https:\/\//i.test(x.link||'')?'<p><a href="'+esc(x.link)+'" target="_blank" rel="noopener">الرابط المرفق</a></p>':'')+
     '<p>أُرسلت في '+esc(fmtDate(x.submitted))+'</p><div class="acts"><button class="btn ok" type="button" data-a="ok" data-id="'+esc(x.id)+'">قبول ونشر</button><button class="btn" type="button" data-a="ed" data-id="'+esc(x.id)+'">تعديل ثم نشر</button><button class="ghost" type="button" data-a="no" data-id="'+esc(x.id)+'">رفض</button></div></div>').join('')
-    :'<div class="empty"><h3>لا رسائل بانتظار المراجعة</h3><p>ستظهر هنا الرسائل التي يقترحها الزوار.</p></div>';
+    :(imp.length?'':'<div class="empty"><h3>لا رسائل بانتظار المراجعة</h3><p>ستظهر هنا الرسائل التي يقترحها الزوار.</p></div>'));
   const q=norm($('pq').value);
   const pr=rows.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
   $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
@@ -168,6 +171,15 @@ $('f').addEventListener('submit',async e=>{
 });
 
 $('t_pend').addEventListener('click',async e=>{
+  if(e.target.id==='impGo'){
+    const btn=e.target;btn.disabled=true;$('impMsg').textContent='جارٍ النشر…';
+    try{
+      const pub=new Set(rows.map(r=>r.id));const b=F.writeBatch(fs);let n=0;
+      for(const x of imports){if(!x||!x.id||pub.has(x.id))continue;b.set(F.doc(fs,'theses',String(x.id)),{...pick(x),added:F.serverTimestamp()});n++}
+      await b.commit();$('impMsg').textContent='نُشرت '+n+' رسالة.';
+    }catch(err){console.error(err);btn.disabled=false;$('impMsg').textContent='تعذّر النشر.'}
+    return;
+  }
   const b=e.target.closest('[data-a]');if(!b)return;const x=subs.find(s=>s.id===b.dataset.id);if(!x)return;
   try{
     if(b.dataset.a==='ok'){b.disabled=true;await approve(x.id,x,x.submitted)}
@@ -222,6 +234,7 @@ async function onUser(u){
   }
   $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;
   unsubAdmin.push(F.onSnapshot(F.collection(fs,'submissions'),snap=>{subs=snap.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},err=>console.error(err)));
+  try{const r=await fetch('imports.json?v='+Date.now());if(r.ok){const a=await r.json();if(Array.isArray(a))imports=a.slice(0,500)}}catch(_){}
   renderAdmin();route();
 }
 
