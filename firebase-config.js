@@ -1,14 +1,9 @@
-// ضع هنا إعدادات مشروعك في Firebase:
-// Project settings ← General ← Your apps ← SDK setup and configuration ← Config
-// هذه الإعدادات عامة بطبيعتها وليست سرية؛ الحماية في قواعد Firestore (firestore.rules).
-export const firebaseConfig = null;
-/* مثال على الشكل المطلوب:
+// إعدادات مشروع Firebase (عامة بطبيعتها وليست سرية؛ الحماية في firestore.rules)
 export const firebaseConfig = {
-  apiKey: "...",
-  authDomain: "....firebaseapp.com",
-  projectId: "...",
-  storageBucket: "....appspot.com",
-  messagingSenderId: "...",
-  appId: "..."
+  apiKey: "AIzaSyD-wxZxkn34TXMgieGc2yw8lOBv6_8ZH9o",
+  authDomain: "studio-9995954460-32c0d.firebaseapp.com",
+  projectId: "studio-9995954460-32c0d",
+  storageBucket: "studio-9995954460-32c0d.firebasestorage.app",
+  messagingSenderId: "178856366895",
+  appId: "1:178856366895:web:ca22ab641295d5c92387da"
 };
-*/
