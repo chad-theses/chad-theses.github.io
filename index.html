@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f7f8fc,#070d1c);--soft:light-dark(#eef1f8,#0d1528);--card:light-dark(#ffffff,#101a31);--card2:light-dark(#fbfcff,#13203b);
---ink:light-dark(#0b1430,#eef2fb);--mute:light-dark(#4d5875,#a9b4cc);--line:light-dark(#e3e7f1,#1f2c48);
---navy:#061a46;--blue:#0b2a6f;--blue2:light-dark(#1a3f9c,#6f95ff);--gold:#f5b800;--gold2:light-dark(#a87b00,#ffd34d);--red:#d11a3f;
---r:22px;--sh:0 1px 2px #0b14300a,0 10px 30px -10px #0b143026;--sh2:0 2px 6px #0b14300f,0 24px 50px -16px #0b143040;
+--bg:light-dark(#f2e6cc,#0c1324);--soft:light-dark(#e9d9b8,#111a2f);--card:light-dark(#fbf5e8,#141e36);--card2:light-dark(#fffaf0,#18233f);
+--ink:light-dark(#1a1a33,#f1ead9);--mute:light-dark(#66573f,#c2b69c);--line:light-dark(#dcc8a2,#2a3656);
+--navy:#061a46;--blue:#0b2a6f;--blue2:light-dark(#1a3f9c,#6f95ff);--gold:#f5b800;--gold2:light-dark(#94650a,#f0c75e);--red:#b3262e;--clay:#b8743c;
+--r:22px;--sh:0 1px 2px #4a33100f,0 10px 30px -12px #4a33102e;--sh2:0 2px 6px #4a331014,0 26px 50px -18px #4a331047;
 --hf:"Alexandria","Readex Pro",sans-serif;--bf:"Readex Pro","Segoe UI",Tahoma,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -243,6 +243,50 @@ dialog::backdrop{background:#050b1d99;backdrop-filter:blur(6px)}
 .db dt{color:var(--mute)}.db dd{margin:0;font-weight:500}
 .cite{background:var(--soft);border-radius:14px;padding:14px;font-size:15px;margin-top:6px}
 .da{display:flex;gap:8px;flex-wrap:wrap;padding:0 26px 24px}
+
+/* ===== heritage theme ===== */
+@media(max-width:900px){.hero::before{display:none}}
+:root{--weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='14'%3E%3Crect width='36' height='14' fill='%230b2a6f'/%3E%3Cpath d='M0 14 9 2l9 12z' fill='%23f5b800'/%3E%3Cpath d='M18 14 27 2l9 12z' fill='%23b8743c'/%3E%3Cpath d='M9 9.5 11 12H7z M27 9.5 29 12h-4z' fill='%230b2a6f'/%3E%3Cpath d='M18 4l2 3-2 3-2-3z M0 4l2 3-2 3z M36 4l-2 3 2 3z' fill='%23b3262e'/%3E%3C/svg%3E");--khatam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%238a5a1c' stroke-width='1'%3E%3Crect x='20' y='20' width='32' height='32'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='7'/%3E%3Cpath d='M0 0l20 20M72 0L52 20M0 72l20-20M72 72L52 52'/%3E%3C/g%3E%3C/svg%3E");--khatam-soft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%238a5a1c' stroke-width='1' stroke-opacity='.22'%3E%3Crect x='20' y='20' width='32' height='32'/%3E%3Crect x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='7'/%3E%3Cpath d='M0 0l20 20M72 0L52 20M0 72l20-20M72 72L52 52'/%3E%3C/g%3E%3C/svg%3E");--paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body{background:var(--paper),var(--bg)}
+header{background:light-dark(#0b1f4d,#070d1c);border-bottom:0;color:#fff}
+header::after{content:"";position:absolute;inset-inline:0;bottom:-10px;height:10px;background:var(--weave) repeat-x center/auto 10px}
+header nav a{color:#d9dff0}
+header nav a:hover{background:#ffffff1a;color:#fff}
+header nav a.cta{background:var(--gold);color:#0b1f4d;font-weight:700}
+header nav a.cta:hover{background:#ffd34d;color:#0b1f4d}
+@media(max-width:760px){header nav a{background:#ffffff14}}
+.hero{background:radial-gradient(55% 65% at 100% 0%,light-dark(#f7dc9a,#2a2210) 0,transparent 70%),radial-gradient(50% 60% at 0% 60%,light-dark(#e7c9a0,#1d1a2a) 0,transparent 70%),transparent}
+@media(min-width:901px){.hero::before{background:var(--khatam);background-size:72px;opacity:light-dark(.09,.14);mask-image:radial-gradient(60% 75% at 15% 45%,#000 0,transparent 75%);-webkit-mask-image:radial-gradient(60% 75% at 15% 45%,#000 0,transparent 75%)}}
+.hero h1 em{background:linear-gradient(90deg,light-dark(#0b2a6f,#9fb6ff),light-dark(#a8740f,#f5b800));-webkit-background-clip:text;background-clip:text}
+.eyebrow{background:light-dark(#fbf0d2,#2a2410);border-color:light-dark(#e3c47c,#4a3d12)}
+.eyebrow::before{border-radius:0;transform:rotate(45deg);background:var(--red)}
+.head h2::after,.add h2::after{content:"";display:block;width:170px;height:16px;margin-top:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='16' viewBox='0 0 170 16'%3E%3Cpath d='M0 8h62M108 8h62' stroke='%23c9a24a' stroke-width='1.5'/%3E%3Cpath d='M85 1l7 7-7 7-7-7z' fill='%23b3262e'/%3E%3Cpath d='M70 4l4 4-4 4-4-4zM100 4l4 4-4 4-4-4z' fill='%23c9a24a'/%3E%3C/svg%3E") no-repeat}
+.search{border-color:light-dark(#d6bf92,#2a3656)}
+.search button{background:linear-gradient(135deg,#0b2a6f,#163d94)}
+.art{height:auto}
+.art svg{display:block;width:100%;height:auto;filter:drop-shadow(0 24px 30px #4a33103a)}
+@media(max-width:600px){.art{display:block;max-width:330px}.hero{padding-bottom:130px}}
+.stats .wrap{position:relative;overflow:hidden;padding-top:20px}
+.stats .wrap::before{content:"";position:absolute;inset-inline:0;top:0;height:10px;background:var(--weave) repeat-x center/auto 10px}
+.item{box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px light-dark(#eadbbd,#223055),var(--sh)}
+.item:hover{box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px light-dark(#d9bf8a,#33467a),var(--sh2);border-color:light-dark(#cfae6e,#3a4c80)}
+.spine{width:8px;border-radius:3px;background:repeating-linear-gradient(180deg,var(--blue2) 0 10px,#0b2a6f 10px 12px)}
+.item.d-phd .spine{background:repeating-linear-gradient(180deg,var(--red) 0 10px,#7d1a20 10px 12px)}
+.item.d-ot .spine{background:repeating-linear-gradient(180deg,var(--gold) 0 10px,#a8740f 10px 12px)}
+.tag{background:light-dark(#dfe5f5,#1a2c5c)}.tag.d{background:light-dark(#f6dcd9,#3b1220)}.tag.b{background:light-dark(#f6e6bb,#3a2e08)}
+.fields{position:relative;background:var(--khatam-soft),var(--soft);background-size:72px,auto}
+.fields::before,.about::after{content:"";position:absolute;inset-inline:0;top:0;height:10px;background:var(--weave) repeat-x center/auto 10px}
+.field:nth-child(even){--c:#a8740f}
+.field span{background:light-dark(#efe2c6,#1b2747)}
+.add ol li::before{border-radius:4px;transform:rotate(45deg);width:28px;height:28px;margin:3px}
+.add ol li::before{content:""}
+.add ol li{position:relative}
+.add ol li::after{content:counter(s);position:absolute;inset-inline-start:14px;width:34px;text-align:center;color:#fff;font:700 14px/1 var(--hf)}
+.about{position:relative;background:var(--khatam),radial-gradient(60% 80% at 100% 0%,#1f4fc444,transparent 70%),#0b1f4d;background-size:72px,auto,auto}
+.about::before{content:"";position:absolute;inset:0;background:#0b1f4dd9;pointer-events:none}
+.about .wrap{position:relative;z-index:1}
+.flag{height:12px;background:var(--weave) repeat-x center/auto 12px}.flag i{display:none}
+.dh{background:var(--khatam),radial-gradient(80% 120% at 100% 0%,#1f4fc4,transparent 70%),#0b1f4d;background-size:72px,auto,auto;border-bottom:10px solid transparent;border-image:var(--weave) 0 0 14 0 / 0 0 10px 0 repeat}
 </style>
 </head>
 <body>
@@ -263,10 +307,53 @@ dialog::backdrop{background:#050b1d99;backdrop-filter:blur(6px)}
     <div class="chips" id="quick"></div>
   </div>
   <div class="art" aria-hidden="true">
-    <div class="blob"></div>
-    <div class="card c1"><span class="k">ماجستير · العقيدة</span><div class="t">مظاهر توحيد الألوهية عند مسلمي تشاد: جمعًا ودراسة</div><div class="l"></div><div class="l s"></div></div>
-    <div class="card c2"><span class="k r">دكتوراه · الفقه وأصوله</span><div class="t">رسائل الباحثين التشاديين في مكان واحد</div><div class="l s"></div></div>
-    <div class="card c3"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><div><b>ماجستير ودكتوراه</b><span>وبحوث محكّمة</span></div></div>
+    <svg viewBox="0 0 460 480">
+      <defs>
+        <linearGradient id="wd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9a66b"/><stop offset=".55" stop-color="#c08547"/><stop offset="1" stop-color="#9c6431"/></linearGradient>
+        <linearGradient id="mud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d39a5e"/><stop offset="1" stop-color="#b06f37"/></linearGradient>
+        <linearGradient id="nt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1f4d"/><stop offset="1" stop-color="#173a86"/></linearGradient>
+        <pattern id="mat" width="28" height="22" patternUnits="userSpaceOnUse"><rect width="28" height="22" fill="#e0b862"/><path d="M0 22 7 0l7 22z" fill="#b3262e"/><path d="M14 22 21 0l7 22z" fill="#0b2a6f"/><path d="M7 15l3 7H4z M21 15l3 7h-6z" fill="#f5e3b0"/></pattern>
+        <clipPath id="frm"><path d="M20 470V200C20 90 120 20 230 14C340 20 440 90 440 200V470Z"/></clipPath>
+      </defs>
+      <g clip-path="url(#frm)">
+        <rect width="460" height="480" fill="#f3d79b"/>
+        <circle cx="338" cy="118" r="54" fill="#f5b800"/><circle cx="338" cy="118" r="76" fill="#f5b800" opacity=".18"/>
+        <!-- Sahel mud wall with crenellations and wooden beams -->
+        <path d="M60 470V170h340v300z" fill="url(#mud)"/>
+        <path d="M60 170l14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24 14-24 14 24z" fill="#c98a4d"/>
+        <g fill="#6e4322"><rect x="78" y="200" width="22" height="7" rx="2"/><rect x="360" y="200" width="22" height="7" rx="2"/><rect x="78" y="290" width="22" height="7" rx="2"/><rect x="360" y="290" width="22" height="7" rx="2"/><rect x="78" y="380" width="22" height="7" rx="2"/><rect x="360" y="380" width="22" height="7" rx="2"/></g>
+        <path d="M60 170h340" stroke="#8c5427" stroke-width="3" opacity=".5"/>
+        <!-- arch opening -->
+        <path d="M128 470V300C128 240 176 204 230 204C284 204 332 240 332 300V470Z" fill="url(#nt)"/>
+        <path d="M128 470V300C128 240 176 204 230 204C284 204 332 240 332 300V470" fill="none" stroke="#f5b800" stroke-width="4"/>
+        <g fill="#f5e3b0"><circle cx="180" cy="262" r="2"/><circle cx="286" cy="250" r="1.6"/><circle cx="302" cy="300" r="2"/><circle cx="160" cy="318" r="1.5"/></g>
+        <!-- Quranic wooden tablet (lawh) -->
+        <g transform="rotate(-4 230 360)">
+          <path d="M206 248a24 24 0 0 1 48 0v14h-48z" fill="url(#wd)"/><circle cx="230" cy="248" r="7" fill="#0b1f4d"/>
+          <rect x="168" y="258" width="124" height="190" rx="14" fill="url(#wd)"/>
+          <rect x="176" y="266" width="108" height="174" rx="10" fill="#e9c48d" opacity=".55"/>
+          <g fill="none" stroke="#2b1a10" stroke-width="3.2" stroke-linecap="round">
+            <path d="M272 290c-10 0-14-6-22-6s-8 8-18 8-10-5-20-5-14 5-22 5"/>
+            <path d="M272 314c-14 0-16-7-26-7-8 0-10 9-20 9s-12-6-22-6-10 4-16 4"/>
+            <path d="M272 338c-8 0-12-6-20-6s-10 8-20 8-12-5-22-5-12 5-22 5"/>
+            <path d="M272 362c-12 0-14-6-24-6s-10 8-20 8-10-5-18-5-12 5-20 5"/>
+            <path d="M272 386c-10 0-12-6-22-6s-12 8-22 8-12-6-22-6"/>
+            <path d="M272 410c-8 0-14-5-22-5s-10 7-18 7"/>
+          </g>
+          <g fill="#2b1a10"><circle cx="248" cy="298" r="2"/><circle cx="214" cy="322" r="2"/><circle cx="236" cy="346" r="2"/><circle cx="202" cy="370" r="2"/></g>
+          <circle cx="196" cy="410" r="7" fill="#f5b800" stroke="#b3262e" stroke-width="2"/>
+        </g>
+        <!-- inkwell and reed pen -->
+        <path d="M352 420l52-96" stroke="#e3c08a" stroke-width="6" stroke-linecap="round"/><path d="M352 420l6-10" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/>
+        <path d="M330 412h44v34a8 8 0 0 1-8 8h-28a8 8 0 0 1-8-8z" fill="#2b1a10"/><ellipse cx="352" cy="412" rx="22" ry="6" fill="#4a3020"/><ellipse cx="352" cy="412" rx="14" ry="3.5" fill="#0a0604"/>
+        <!-- stacked books -->
+        <g><rect x="68" y="424" width="78" height="16" rx="3" fill="#b3262e"/><rect x="74" y="408" width="70" height="16" rx="3" fill="#0b2a6f"/><rect x="70" y="392" width="72" height="16" rx="3" fill="#a8740f"/><path d="M80 400h40M84 416h36M78 432h44" stroke="#f5e3b0" stroke-width="2"/></g>
+        <!-- woven mat -->
+        <rect x="0" y="444" width="460" height="40" fill="url(#mat)"/>
+      </g>
+      <path d="M22 470V200C22 92 121 22 230 16C339 22 438 92 438 200V470" fill="none" stroke="#0b2a6f" stroke-width="6"/>
+      <path d="M34 470V202C34 102 126 36 230 30C334 36 426 102 426 202V470" fill="none" stroke="#f5b800" stroke-width="2.5"/>
+    </svg>
   </div>
 </div></section>
 
