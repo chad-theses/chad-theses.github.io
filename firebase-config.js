@@ -9,4 +9,4 @@ export const firebaseConfig = {
 };
 
 // رابط برنامج رفع الملفات (Google Apps Script). اتركه فارغًا لإخفاء خانة الرفع.
-export const uploadUrl = "";
+export const uploadUrl = "https://script.google.com/macros/s/AKfycbzKFQAnrGlJohosYGLZhez2KXwQjVcoDxfWQQ2zRAywNUQSP8op4qS1al2ld8cAoeRo/exec";
