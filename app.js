@@ -225,9 +225,9 @@ async function onUser(u){
   if(!u){$('loginTxt').textContent='سجّل الدخول بحساب Google المعتمد مشرفًا على الموقع.';return}
   try{admin=(await F.getDoc(F.doc(fs,'admins',u.uid))).exists()}catch(_){admin=false}
   if(!admin){
-    $('loginTxt').textContent='هذا الحساب ليس مشرفًا بعد.';
+    $('loginTxt').textContent='هذا الحساب لا يملك صلاحية الإدارة.';
     const box=$('uidBox');box.hidden=false;
-    box.innerHTML='<span>لتفعيله: أنشئ في Firestore مجموعة <b dir="ltr">admins</b> ووثيقة معرّفها:</span><code dir="ltr" id="uidTxt"></code><button class="ghost" type="button" id="uidCopy">نسخ</button>';
+    box.innerHTML='<span>معرّف الحساب:</span><code dir="ltr" id="uidTxt"></code><button class="ghost" type="button" id="uidCopy">نسخ</button>';
     $('uidTxt').textContent=u.uid;
     $('uidCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.uid);$('uidCopy').textContent='تم النسخ'}catch(_){}});
     return;
