@@ -49,7 +49,7 @@ $('quick').innerHTML=SPEC.slice(0,6).map(s=>'<button type="button" data-s="'+esc
 const tagCls=d=>d==='دكتوراه'?'tag d':d==='ماجستير'?'tag':'tag b';
 const uniq=k=>[...new Set(rows.map(r=>(r[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
 function refreshSelect(id,vals){const el=$(id),v=el.value;el.innerHTML=opts(vals,'الكل');if(vals.includes(v))el.value=v}
-const metaLine=x=>'<span class="meta"><span class="'+tagCls(x.degree)+'">'+esc(x.degree)+'</span><span>'+esc(x.author)+'</span>'+(x.uni?'<span>'+esc(x.uni)+'</span>':'')+(x.year?'<span>'+esc(x.year)+'</span>':'')+(x.spec?'<span>'+esc(x.spec)+'</span>':'')+'</span>';
+const metaLine=(x,ns)=>'<span class="meta"><span class="'+tagCls(x.degree)+'">'+esc(x.degree)+'</span><span>'+esc(x.author)+'</span>'+(x.uni?'<span>'+esc(x.uni)+'</span>':'')+(x.year?'<span>'+esc(x.year)+'</span>':'')+(x.spec&&!ns?'<span>'+esc(x.spec)+'</span>':'')+'</span>';
 
 function filtered(){
   const q=norm($('q').value).split(/\s+/).filter(Boolean),d=$('fDeg').value,s=$('fSpec').value,u=$('fUni').value,c=$('fCountry').value;
@@ -64,11 +64,11 @@ function render(){fCount();
   const r=filtered(),pages=Math.max(1,Math.ceil(r.length/PER));if(page>pages)page=pages;
   $('count').textContent=rows.length?('يُعرض '+r.length+' من '+rows.length):ready===false?'تعذّر الاتصال بقاعدة البيانات':ready===null?'جارٍ التحميل…':'';
   if(!rows.length){
-    $('list').innerHTML=ready===null?'':'<div class="empty"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="14" height="44" rx="3" fill="#002664"/><rect x="25" y="10" width="14" height="44" rx="3" fill="#fecb00"/><rect x="42" y="10" width="14" height="44" rx="3" fill="#c60c30"/></svg><h3>الفهرس ينتظر أول رسالة</h3><p>لم تُنشر رسائل بعد. كن أول من يقترح رسالته أو بحثه.</p><a class="btn red" href="#add">أضف رسالة</a></div>';
+    $('list').innerHTML=ready===null?'':'<div class="empty"><svg width="60" height="60" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#0b2a6f"/><rect x="12" width="12" height="36" fill="#f5b800"/><rect x="24" width="12" height="36" fill="#d11a3f"/><path d="M8 25V11l5 3 5-3 5 3 5-3v14l-5 3-5-3-5 3z" fill="#fff" opacity=".92"/></svg><h3>الفهرس ينتظر أول رسالة</h3><p>لم تُنشر رسائل بعد. كن أول من يقترح رسالته أو بحثه.</p><a class="btn red" href="#add">أضف رسالة</a></div>';
     $('pager').innerHTML='';return;
   }
   if(!r.length){$('list').innerHTML='<div class="empty"><h3>لا نتائج مطابقة</h3><p>جرّب كلمة أخرى أو امسح التصفية.</p></div>';$('pager').innerHTML='';return}
-  $('list').innerHTML=r.slice((page-1)*PER,page*PER).map(x=>'<button class="item d-'+(x.degree==='دكتوراه'?'phd':x.degree==='ماجستير'?'ma':'ot')+'" type="button" data-id="'+esc(x.id)+'"><span class="spine"></span><span>'+(x.spec?'<span class="kick">'+esc(x.spec)+'</span>':'')+'<h3>'+esc(x.title)+'</h3>'+metaLine(x)+'</span><span class="go" aria-hidden="true">‹</span></button>').join('');
+  $('list').innerHTML=r.slice((page-1)*PER,page*PER).map(x=>'<button class="item d-'+(x.degree==='دكتوراه'?'phd':x.degree==='ماجستير'?'ma':'ot')+'" type="button" data-id="'+esc(x.id)+'"><span class="spine"></span><span>'+(x.spec?'<span class="kick">'+esc(x.spec)+'</span>':'')+'<h3>'+esc(x.title)+'</h3>'+metaLine(x,1)+'</span><span class="go" aria-hidden="true">‹</span></button>').join('');
   $('pager').innerHTML=pages>1?Array.from({length:pages},(_,i)=>'<button type="button" class="'+(i+1===page?'btn':'ghost')+'" data-p="'+(i+1)+'">'+(i+1)+'</button>').join(''):'';
 }
 function renderMeta(){
