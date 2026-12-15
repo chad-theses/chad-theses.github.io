@@ -143,7 +143,7 @@ function renderAdmin(){
   const pr=rows.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
   $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
 }
-function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub'].forEach(k=>$('t_'+k).hidden=k!==t)}
+function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub','vis'].forEach(k=>$('t_'+k).hidden=k!==t);if(t==='vis')loadVisits()}
 function startEdit(src,x){
   edit={src,id:x.id};fillForm('a_',x);
   $('editBanner').hidden=false;$('editBanner').textContent=src==='sub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
@@ -328,6 +328,32 @@ async function onUser(u){
   renderAdmin();route();
 }
 
+/* ---------- visitors (one count per browser per day, Chad time) ---------- */
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Ndjamena',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+async function countVisit(){
+  const d=today();let seen=false;try{seen=localStorage.getItem('ctv')===d}catch(_){}
+  try{
+    if(!seen&&!navigator.webdriver){
+      const inc={n:F.increment(1)};
+      await Promise.all([F.setDoc(F.doc(fs,'stats','d-'+d),inc,{merge:true}),F.setDoc(F.doc(fs,'stats','total'),inc,{merge:true})]);
+      try{localStorage.setItem('ctv',d)}catch(_){}
+    }
+    const [a,b]=await Promise.all([F.getDoc(F.doc(fs,'stats','d-'+d)),F.getDoc(F.doc(fs,'stats','total'))]);
+    $('vToday').textContent=(a.data()?.n||0).toLocaleString('ar');$('vTotal').textContent=(b.data()?.n||0).toLocaleString('ar');$('visits').hidden=false;
+  }catch(err){console.warn('visits',err)}
+}
+async function loadVisits(){
+  try{
+    const snap=await F.getDocs(F.collection(fs,'stats'));let total=0;const days=[];
+    snap.forEach(x=>{const n=x.data().n||0;if(x.id==='total')total=n;else if(x.id.startsWith('d-'))days.push([x.id.slice(2),n])});
+    days.sort((p,q)=>q[0].localeCompare(p[0]));const last=days.slice(0,30),mx=Math.max(1,...last.map(x=>x[1]));
+    const wk=days.slice(0,7).reduce((s,x)=>s+x[1],0);
+    $('visList').innerHTML='<div class="vsum"><div>اليوم<b>'+((days[0]&&days[0][0]===today())?days[0][1]:0)+'</b></div><div>آخر 7 أيام<b>'+wk+'</b></div><div>الإجمالي<b>'+total+'</b></div></div>'+
+      (last.length?last.map(([d,n])=>'<div class="vrow"><span>'+esc(new Date(d+'T12:00:00Z').toLocaleDateString('ar',{weekday:'short',day:'numeric',month:'long'}))+'</span><i style="width:'+Math.max(2,n/mx*100)+'%"></i><b>'+n+'</b></div>').join(''):'<p class="note">لا زيارات مسجّلة بعد.</p>')+
+      '<p class="note" style="margin-top:10px">يُحسب كل جهاز مرة واحدة في اليوم بتوقيت تشاد.</p>';
+  }catch(err){console.error(err);$('visList').innerHTML='<p class="note">تعذّر تحميل الإحصاءات؛ تأكد من تحديث قواعد Firestore.</p>'}
+}
+
 /* ---------- boot ---------- */
 {const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}
 {const qs=new URLSearchParams(location.search).get('q');if(qs){$('q').value=qs;$('q0').value=qs}}
@@ -345,6 +371,7 @@ renderMeta();render();renderMine();route();
       renderMeta();render();renderMine();renderAdmin();
     },err=>{console.error(err);ready=false;render()});
     au.onAuthStateChanged(auth,onUser);
+    countVisit();
     route();
   }catch(err){console.error(err);ready=false;render()}
 })();

@@ -320,6 +320,13 @@ footer .wrap{display:block}
 .ftext nav a{padding-inline:0 14px}
 .copy{margin:22px 0 0;padding-top:16px;border-top:1px solid #ffffff1f;text-align:center;color:#c9d3ea;font-size:15px}
 .copy b{color:var(--gold)}
+.visits{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0 0}
+.visits span{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:99px;background:#ffffff12;border:1px solid #f5b80055;color:#e6ebf7;font-size:14px}
+.visits b{font-family:var(--hf);color:var(--gold);font-size:16px}
+.vrow{display:grid;grid-template-columns:150px 1fr 56px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.vrow i{display:block;height:14px;border-radius:8px;background:linear-gradient(90deg,var(--blue),var(--gold))}
+.vrow b{font-family:var(--hf);text-align:left}
+.vsum{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}.vsum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 18px}.vsum b{font-family:var(--hf);font-size:22px;color:var(--blue);margin-inline-start:6px}
 @media(max-width:600px){.fmain{flex-direction:column;text-align:center}.ftext nav{justify-content:center}.ftext nav a{padding-inline:8px}}
 
 /* five stats */
@@ -449,7 +456,7 @@ footer .wrap{display:block}
 <section class="band admin" id="admin" hidden><div class="wrap">
   <div class="head"><div><h2>لوحة التحكم</h2><p>راجع الرسائل المقترحة، وأضف رسائل تُنشر مباشرة، وعدّل المنشور.</p></div></div>
   <div class="kpis"><div><b id="kPend">0</b><span>بانتظار المراجعة</span></div><div><b id="kPub">0</b><span>منشورة</span></div><div><b id="kRej">0</b><span>مرفوضة</span></div></div>
-  <div class="tabs" id="tabs"><button type="button" data-t="pend" class="on">بانتظار المراجعة</button><button type="button" data-t="new">إضافة رسالة</button><button type="button" data-t="txt">إضافة من نص</button><button type="button" data-t="pub">إدارة المنشور</button><button type="button" id="logout" class="out">تسجيل الخروج</button></div>
+  <div class="tabs" id="tabs"><button type="button" data-t="pend" class="on">بانتظار المراجعة</button><button type="button" data-t="new">إضافة رسالة</button><button type="button" data-t="txt">إضافة من نص</button><button type="button" data-t="pub">إدارة المنشور</button><button type="button" data-t="vis">الزوار</button><button type="button" id="logout" class="out">تسجيل الخروج</button></div>
   <div id="t_pend" class="tab"></div>
   <div id="t_new" class="tab" hidden><div id="editBanner" class="banner" hidden></div><form id="af" novalidate></form></div>
   
@@ -460,6 +467,7 @@ footer .wrap{display:block}
     <div class="acts"><button class="btn" type="button" id="txGo">ترتيب النص</button><button class="ghost" type="button" id="txClear">مسح</button></div>
     <div id="txOut"></div>
   </div>
+  <div id="t_vis" class="tab" hidden><div id="visList"><p class="note">جارٍ التحميل…</p></div></div>
   <div id="t_pub" class="tab" hidden><label style="max-width:420px;margin-bottom:12px">بحث في المنشور<input id="pq" type="search"></label><div id="pubList"></div></div>
 </div></section>
 
@@ -476,6 +484,7 @@ footer .wrap{display:block}
     <div class="ftext"><b>بحوث ورسائل التشاديين</b><span>فهرس علمي مفتوح للمساهمة.</span>
     <nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#add">أضف رسالة</a><a href="#about">عن الموقع</a></nav></div>
   </div>
+  <p class="visits" id="visits" hidden><span>زوار اليوم <b id="vToday">0</b></span><span>إجمالي الزيارات <b id="vTotal">0</b></span></p>
   <p class="copy">© <span id="yr">2026</span> جميع الحقوق محفوظة لدى <b>جمعية ارتقاء العلمية</b></p>
 </div></footer>
 
