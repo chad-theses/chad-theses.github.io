@@ -49,7 +49,7 @@ $('quick').innerHTML=SPEC.slice(0,6).map(s=>'<button type="button" data-s="'+esc
 const tagCls=d=>d==='دكتوراه'?'tag d':d==='ماجستير'?'tag':'tag b';
 const uniq=k=>[...new Set(rows.map(r=>(r[k]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
 function refreshSelect(id,vals){const el=$(id),v=el.value;el.innerHTML=opts(vals,'الكل');if(vals.includes(v))el.value=v}
-const metaLine=(x,ns)=>'<span class="meta"><span class="'+tagCls(x.degree)+'">'+esc(x.degree)+'</span><span>'+esc(x.author)+'</span>'+(x.uni?'<span>'+esc(x.uni)+'</span>':'')+(x.year?'<span>'+esc(x.year)+'</span>':'')+(x.spec&&!ns?'<span>'+esc(x.spec)+'</span>':'')+'</span>';
+const metaLine=(x,ns)=>'<span class="meta">'+(x.degree?'<span class="'+tagCls(x.degree)+'">'+esc(x.degree)+'</span>':'')+'<span>'+esc(x.author)+'</span>'+(x.uni?'<span>'+esc(x.uni)+'</span>':'')+(x.year?'<span>'+esc(x.year)+'</span>':'')+(x.spec&&!ns?'<span>'+esc(x.spec)+'</span>':'')+'</span>';
 
 function filtered(){
   const q=norm($('q').value).split(/\s+/).filter(Boolean),d=$('fDeg').value,s=$('fSpec').value,u=$('fUni').value,c=$('fCountry').value;
@@ -91,7 +91,7 @@ function renderMine(){
 }
 
 /* ---------- dialog ---------- */
-const citation=x=>[x.author,'، ',x.title,'، ',x.degree,x.fac?'، '+x.fac:'',x.uni?'، '+x.uni:'',x.country?'، '+x.country:'',x.year?'، '+x.year:'','.'].join('');
+const citation=x=>[x.author,'، ',x.title,x.degree?'، '+x.degree:'',x.fac?'، '+x.fac:'',x.uni?'، '+x.uni:'',x.country?'، '+x.country:'',x.year?'، '+x.year:'','.'].join('');
 function openItem(id){
   const x=rows.find(r=>r.id===id);if(!x)return;cur=x;
   $('dTitle').textContent=x.title;$('dSub').textContent=x.author;
