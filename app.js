@@ -20,6 +20,28 @@ const ms=t=>!t?0:typeof t==='number'?t:t.toMillis?t.toMillis():0;
 const fmtDate=t=>ms(t)?new Date(ms(t)).toLocaleDateString('ar',{year:'numeric',month:'long',day:'numeric'}):'';
 const pick=x=>{const r={};KEYS.forEach(k=>r[k]=String(x[k]||'').slice(0,MAX[k]));return r};
 
+const ICONS={
+'التفسير وعلوم القرآن':'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v9c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v9M5 21l14-5M19 21L5 16',
+'الحديث وعلومه':'M8 3h11a2 2 0 0 1 0 4H17M8 3a2 2 0 0 0-2 2v14a2 2 0 0 1-2 2h11a2 2 0 0 0 2-2V5M10 10h4M10 14h4',
+'العقيدة':'M6 6h12v12H6zM12 3.5 20.5 12 12 20.5 3.5 12z',
+'الفقه وأصوله':'M12 3v17M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z',
+'الدعوة والثقافة الإسلامية':'M5 21v-9a7 7 0 0 1 14 0v9M3 21h18M12 2v3M10 21v-4a2 2 0 0 1 4 0v4',
+'اللغة العربية وآدابها':'M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+'النحو والصرف':'M4 7V4h16v3M9 20h6M12 4v16',
+'الأدب والنقد':'M20 3C12 3 6 9 6 17v4M6 17c6 0 10-4 12-10M15 9L4 20',
+'التاريخ والحضارة':'M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4',
+'التربية':'M22 9 12 4 2 9l10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',
+'الاقتصاد الإسلامي':'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3zM4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
+'القانون والشريعة':'M14 13l-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8',
+'العلوم الاجتماعية':'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+'الإعلام والاتصال':'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8',
+'العلوم السياسية والعلاقات الدولية':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
+'الجغرافيا':'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+'العلوم البحتة والتطبيقية':'M9 3h6M10 3v6L4 19a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3L14 9V3M7 15h10',
+'الحاسوب وتقنية المعلومات':'M4 5h16v10H4zM2 19h20M10 9l-2 1.5 2 1.5M14 9l2 1.5-2 1.5',
+'الإدارة والاقتصاد':'M3 3v18h18M7 15l4-4 3 3 5-6M15 8h4v4',
+'العلوم الصحية والطبية':'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'};
+const icon=s=>{const d=ICONS[s];if(!d)return '';const u="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='"+d+"'/></svg>";return ' style="--ic:url(data:image/svg+xml,'+encodeURIComponent(u).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+')"'};
 /* ---------- forms ---------- */
 const UPMB=25,UPTYPES=/\.(pdf|docx?)$/i;
 function upload(file,title,onPct){
@@ -94,7 +116,7 @@ function renderMeta(){
   refreshSelect('fUni',uniq('uni'));refreshSelect('fCountry',uniq('country'));
   $('uniList').innerHTML=uniq('uni').map(v=>'<option value="'+esc(v)+'">').join('');
   $('countryList').innerHTML=[...new Set(['تشاد','السودان','السعودية','مصر','المغرب','الجزائر','ليبيا','الأردن','ماليزيا','تركيا',...uniq('country')])].map(v=>'<option value="'+esc(v)+'">').join('');
-  $('specGrid').innerHTML=SPEC.map(s=>'<button class="field" type="button" data-s="'+esc(s)+'"><b>'+esc(s)+'</b><span>'+rows.filter(r=>r.spec===s).length+'</span></button>').join('');
+  $('specGrid').innerHTML=SPEC.map(s=>'<button class="field" type="button"'+icon(s)+' data-s="'+esc(s)+'"><b>'+esc(s)+'</b><span>'+rows.filter(r=>r.spec===s).length+'</span></button>').join('');
 }
 
 /* ---------- visitor's own submissions (kept in this browser) ---------- */
