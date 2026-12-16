@@ -123,22 +123,26 @@ function openItem(id){
 function goSpec(s){$('fSpec').value=s;page=1;render();$('catalog').scrollIntoView()}
 
 /* ---------- admin ---------- */
-const pending=()=>subs.filter(s=>(s.status||'pending')==='pending');
+const pending=()=>subs.filter(s=>(s.status||'pending')==='pending'&&!s.id.startsWith('imp-'));
 function renderAdmin(){
   if(!admin)return;
   const pub=new Set(rows.map(r=>r.id));
-  const imp=imports.filter(x=>x&&x.id&&!pub.has(x.id));
+  const rej=new Set(subs.filter(z=>z.id.startsWith('imp-')).map(z=>z.id.slice(4)));
+  const imp=imports.filter(x=>x&&x.id&&!pub.has(x.id)&&!rej.has(String(x.id)));
   const pend=pending().sort((a,b)=>ms(a.submitted)-ms(b.submitted));
-  $('kPend').textContent=pend.length;$('kPub').textContent=rows.length;
+  $('kPend').textContent=pend.length+imp.length;$('kPub').textContent=rows.length;
   $('kRej').textContent=subs.filter(s=>s.status==='rejected').length;
   $('navPend').textContent=(pend.length+imp.length)||'';
-  const impHtml=imp.length?'<div class="row" style="border:2px solid var(--gold)"><h3>رسائل جاهزة للنشر ('+imp.length+')</h3><p>أُعدّت مسبقًا لتُضاف إلى الفهرس؛ راجعها ثم انشرها.</p>'+imp.map(x=>'<div style="border-top:1px solid var(--line);padding-top:8px"><b>'+esc(x.title)+'</b>'+metaLine(x)+'</div>').join('')+'<div class="acts"><button class="btn ok" type="button" id="impGo">نشر '+(imp.length>1?'الكل':'الرسالة')+'</button><span class="msg" id="impMsg" role="status"></span></div></div>':'';
-  $('t_pend').innerHTML=impHtml+(pend.length?pend.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+
+  const all=[...imp.map(x=>({...x,_k:'imp'})),...pend.map(x=>({...x,_k:'sub'}))];
+  const row=x=>'<div class="row"><span class="src '+x._k+'">'+(x._k==='imp'?'مُجهّزة للإضافة':'مقترحة من زائر')+'</span><h3>'+esc(x.title)+'</h3>'+metaLine(x)+
     (x.sup||x.fac?'<p>'+esc([x.sup?'المشرف: '+x.sup:'',x.fac].filter(Boolean).join(' — '))+'</p>':'')+
     (x.abs?'<p>'+esc(x.abs.length>260?x.abs.slice(0,260)+'…':x.abs)+'</p>':'')+
     (/^https:\/\//i.test(x.link||'')?'<p><a href="'+esc(x.link)+'" target="_blank" rel="noopener">الرابط المرفق</a></p>':'')+
-    '<p>أُرسلت في '+esc(fmtDate(x.submitted))+'</p><div class="acts"><button class="btn ok" type="button" data-a="ok" data-id="'+esc(x.id)+'">قبول ونشر</button><button class="btn" type="button" data-a="ed" data-id="'+esc(x.id)+'">تعديل ثم نشر</button><button class="ghost" type="button" data-a="no" data-id="'+esc(x.id)+'">رفض</button></div></div>').join('')
-    :(imp.length?'':'<div class="empty"><h3>لا رسائل بانتظار المراجعة</h3><p>ستظهر هنا الرسائل التي يقترحها الزوار.</p></div>'));
+    (x._k==='sub'?'<p>أُرسلت في '+esc(fmtDate(x.submitted))+'</p>':'')+
+    '<div class="acts"><button class="btn ok" type="button" data-a="ok" data-k="'+x._k+'" data-id="'+esc(x.id)+'">قبول ونشر</button><button class="btn" type="button" data-a="ed" data-k="'+x._k+'" data-id="'+esc(x.id)+'">تعديل ثم نشر</button><button class="ghost" type="button" data-a="no" data-k="'+x._k+'" data-id="'+esc(x.id)+'">رفض</button></div></div>';
+  $('t_pend').innerHTML=all.length?
+    '<div class="allbar"><span>بانتظار المراجعة: <b>'+all.length+'</b></span><button class="btn ok" type="button" id="allGo">قبول ونشر الكل ('+all.length+')</button><span class="msg" id="allMsg" role="status"></span></div>'+all.map(row).join('')
+    :'<div class="empty"><h3>لا رسائل بانتظار المراجعة</h3><p>ستظهر هنا الرسائل التي يقترحها الزوار.</p></div>';
   const q=norm($('pq').value);
   const pr=rows.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
   $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
@@ -146,8 +150,8 @@ function renderAdmin(){
 function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub','vis'].forEach(k=>$('t_'+k).hidden=k!==t);if(t==='vis')loadVisits()}
 function startEdit(src,x){
   edit={src,id:x.id};fillForm('a_',x);
-  $('editBanner').hidden=false;$('editBanner').textContent=src==='sub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
-  $('a_save').textContent=src==='sub'?'حفظ ونشر':'حفظ التعديل';$('aCancel').hidden=false;say('a_','');
+  $('editBanner').hidden=false;$('editBanner').textContent=src!=='pub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
+  $('a_save').textContent=src!=='pub'?'حفظ ونشر':'حفظ التعديل';$('aCancel').hidden=false;say('a_','');
   tab('new');$('admin').scrollIntoView();
 }
 function endEdit(){edit=null;fillForm('a_',null);$('editBanner').hidden=true;$('a_save').textContent='نشر في الفهرس';$('aCancel').hidden=true}
@@ -197,21 +201,31 @@ $('f').addEventListener('submit',async e=>{
   $('i_save').disabled=false;
 });
 
+async function publishImport(x,rec){await F.setDoc(F.doc(fs,'theses',String(x.id)),{...pick(rec||x),added:F.serverTimestamp()})}
+async function rejectImport(x){
+  const ref=F.doc(fs,'submissions','imp-'+x.id);
+  await F.setDoc(ref,{...pick(x),status:'pending',submitted:F.serverTimestamp()});
+  await F.updateDoc(ref,{status:'rejected'});
+}
 $('t_pend').addEventListener('click',async e=>{
-  if(e.target.id==='impGo'){
-    const btn=e.target;btn.disabled=true;$('impMsg').textContent='جارٍ النشر…';
+  if(e.target.id==='allGo'){
+    const btn=e.target;if(!confirm2(btn,'all',btn.textContent))return;btn.disabled=true;$('allMsg').textContent='جارٍ النشر…';
     try{
-      const pub=new Set(rows.map(r=>r.id));const b=F.writeBatch(fs);let n=0;
-      for(const x of imports){if(!x||!x.id||pub.has(x.id))continue;b.set(F.doc(fs,'theses',String(x.id)),{...pick(x),added:F.serverTimestamp()});n++}
-      await b.commit();$('impMsg').textContent='نُشرت '+n+' رسالة.';
-    }catch(err){console.error(err);btn.disabled=false;$('impMsg').textContent='تعذّر النشر.'}
+      const pub=new Set(rows.map(r=>r.id)),rej=new Set(subs.filter(z=>z.id.startsWith('imp-')).map(z=>z.id.slice(4)));
+      const ops=[];
+      for(const x of imports)if(x&&x.id&&!pub.has(x.id)&&!rej.has(String(x.id)))ops.push(b=>b.set(F.doc(fs,'theses',String(x.id)),{...pick(x),added:F.serverTimestamp()}));
+      for(const x of pending())ops.push(b=>{b.set(F.doc(fs,'theses',x.id),{...pick(x),added:F.serverTimestamp(),submitted:x.submitted||null});b.update(F.doc(fs,'submissions',x.id),{status:'approved'})});
+      for(let i=0;i<ops.length;i+=200){const b=F.writeBatch(fs);ops.slice(i,i+200).forEach(f=>f(b));await b.commit()}
+      $('allMsg').textContent='نُشرت '+ops.length+' رسالة.';
+    }catch(err){console.error(err);btn.disabled=false;$('allMsg').textContent='تعذّر النشر.'}
     return;
   }
-  const b=e.target.closest('[data-a]');if(!b)return;const x=subs.find(s=>s.id===b.dataset.id);if(!x)return;
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const imp=b.dataset.k==='imp';const x=imp?imports.find(s=>String(s.id)===b.dataset.id):subs.find(s=>s.id===b.dataset.id);if(!x)return;
   try{
-    if(b.dataset.a==='ok'){b.disabled=true;await approve(x.id,x,x.submitted)}
-    else if(b.dataset.a==='ed')startEdit('sub',x);
-    else if(b.dataset.a==='no'){if(!confirm2(b,'no'+x.id,'رفض'))return;b.disabled=true;await F.updateDoc(F.doc(fs,'submissions',x.id),{status:'rejected'})}
+    if(b.dataset.a==='ok'){b.disabled=true;imp?await publishImport(x):await approve(x.id,x,x.submitted)}
+    else if(b.dataset.a==='ed')startEdit(imp?'imp':'sub',x);
+    else if(b.dataset.a==='no'){if(!confirm2(b,'no'+x.id,'رفض'))return;b.disabled=true;imp?await rejectImport(x):await F.updateDoc(F.doc(fs,'submissions',x.id),{status:'rejected'})}
   }catch(err){console.error(err);b.disabled=false;b.textContent='تعذّر التنفيذ'}
 });
 $('pubList').addEventListener('click',async e=>{
@@ -228,6 +242,7 @@ $('af').addEventListener('submit',async e=>{
   $('a_save').disabled=true;say('a_','جارٍ الحفظ…');
   try{
     if(edit?.src==='sub'){const x=subs.find(s=>s.id===edit.id);await approve(edit.id,rec,x?.submitted);endEdit();say('a_','نُشرت الرسالة.','#1f7a4a');tab('pend')}
+    else if(edit?.src==='imp'){const x=imports.find(z=>String(z.id)===String(edit.id));await publishImport(x||{id:edit.id},rec);endEdit();say('a_','نُشرت الرسالة.','#1f7a4a');tab('pend')}
     else if(edit?.src==='pub'){await F.updateDoc(F.doc(fs,'theses',edit.id),{...rec,edited:F.serverTimestamp()});endEdit();say('a_','حُفظ التعديل.','#1f7a4a')}
     else{await F.addDoc(F.collection(fs,'theses'),{...rec,added:F.serverTimestamp()});fillForm('a_',null);say('a_','نُشرت الرسالة في الفهرس.','#1f7a4a')}
   }catch(err){console.error(err);say('a_','لم يُحفظ: تأكد أن حسابك مسجّل مشرفًا.','var(--red)')}
