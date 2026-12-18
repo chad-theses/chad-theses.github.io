@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612181753';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612181811';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -360,6 +360,7 @@ async function onUser(u){
     return;
   }
   $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;
+  watchTheses();
   unsubAdmin.push(F.onSnapshot(F.collection(fs,'submissions'),snap=>{subs=snap.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},err=>console.error(err)));
   try{const r=await fetch('imports.json?v='+Date.now());if(r.ok){const a=await r.json();if(Array.isArray(a))imports=a.slice(0,500)}}catch(_){}
   renderAdmin();route();
@@ -390,6 +391,40 @@ async function loadVisits(){
   }catch(err){console.error(err);$('visList').innerHTML='<p class="note">تعذّر تحميل الإحصاءات؛ تأكد من تحديث قواعد Firestore.</p>'}
 }
 
+/* ---------- catalog: theses bundled into a few docs (few reads per visit) ---------- */
+let thesesUnsub=null,catMeta=null,syncT=null;
+function setRows(r){rows=r;renderMeta();render();renderMine();renderAdmin()}
+function watchTheses(){
+  if(thesesUnsub)return;
+  thesesUnsub=F.onSnapshot(F.collection(fs,'theses'),snap=>{
+    setRows(snap.docs.map(d=>({...d.data(),id:d.id})));
+    if(admin)scheduleSync();
+  },err=>{console.error(err);ready=false;render()});
+}
+async function loadCatalog(){
+  const snap=await F.getDocs(F.collection(fs,'catalog'));
+  const chunks=snap.docs.filter(d=>/^c\d+$/.test(d.id)).sort((a,b)=>a.id.slice(1)-b.id.slice(1));
+  if(!chunks.length){watchTheses();return}      // not built yet: read theses directly
+  if(!thesesUnsub)setRows(chunks.flatMap(d=>d.data().items||[]));
+}
+const hashStr=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+'-'+t.length};
+function scheduleSync(){clearTimeout(syncT);syncT=setTimeout(()=>syncCatalog().catch(err=>console.error('catalog',err)),1500)}
+async function syncCatalog(){
+  if(!admin)return;
+  const items=rows.map(r=>{const o={id:String(r.id)};KEYS.forEach(k=>{if(r[k])o[k]=String(r[k])});o.added=ms(r.added)||0;return o}).sort((a,b)=>b.added-a.added||a.id.localeCompare(b.id));
+  const enc=new TextEncoder(),chunks=[];let cur=[],size=0;
+  for(const it of items){const n=enc.encode(JSON.stringify(it)).length+16;if(cur.length&&size+n>700000){chunks.push(cur);cur=[];size=0}cur.push(it);size+=n}
+  if(cur.length)chunks.push(cur);
+  const sig=hashStr(JSON.stringify(chunks));
+  if(!catMeta){try{const m=await F.getDoc(F.doc(fs,'catalog','meta'));catMeta=m.exists()?m.data():{}}catch(_){catMeta={}}}
+  if(catMeta.sig===sig)return;
+  const b=F.writeBatch(fs);
+  chunks.forEach((c,i)=>b.set(F.doc(fs,'catalog','c'+i),{items:c}));
+  for(let i=chunks.length;i<(catMeta.chunks||0);i++)b.delete(F.doc(fs,'catalog','c'+i));
+  const meta={chunks:chunks.length,count:items.length,sig,updated:F.serverTimestamp()};
+  b.set(F.doc(fs,'catalog','meta'),meta);await b.commit();catMeta=meta;
+}
+
 /* ---------- boot ---------- */
 {const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}
 {const qs=new URLSearchParams(location.search).get('q');if(qs){$('q').value=qs;$('q0').value=qs}}
@@ -402,10 +437,7 @@ renderMeta();render();renderMine();route();
     const a=app.initializeApp(firebaseConfig);
     fs=store.getFirestore(a);auth=au.getAuth(a);
     ready=true;
-    F.onSnapshot(F.collection(fs,'theses'),snap=>{
-      rows=snap.docs.map(d=>({...d.data(),id:d.id}));
-      renderMeta();render();renderMine();renderAdmin();
-    },err=>{console.error(err);ready=false;render()});
+    loadCatalog().catch(err=>{console.error(err);watchTheses()});
     au.onAuthStateChanged(auth,onUser);
     countVisit();
     route();

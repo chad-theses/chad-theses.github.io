@@ -35,6 +35,12 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // نسخة مجمّعة من الفهرس للزوار: يقرؤها الجميع، ويكتبها المشرفون فقط
+    match /catalog/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // عدّاد الزوار: يقرؤه الجميع، ولا يُسمح إلا بزيادته واحدًا واحدًا
     match /stats/{id} {
       allow read: if true;
