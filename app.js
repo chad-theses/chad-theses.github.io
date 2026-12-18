@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612160830';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612181753';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -365,15 +365,14 @@ async function onUser(u){
   renderAdmin();route();
 }
 
-/* ---------- visitors (one count per browser per day, Chad time) ---------- */
+/* ---------- visits (every page load counts, Chad time) ---------- */
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Ndjamena',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 async function countVisit(){
-  const d=today();let seen=false;try{seen=localStorage.getItem('ctv')===d}catch(_){}
+  const d=today();
   try{
-    if(!seen&&!navigator.webdriver){
+    if(!navigator.webdriver){
       const inc={n:F.increment(1)};
       await Promise.all([F.setDoc(F.doc(fs,'stats','d-'+d),inc,{merge:true}),F.setDoc(F.doc(fs,'stats','total'),inc,{merge:true})]);
-      try{localStorage.setItem('ctv',d)}catch(_){}
     }
     const [a,b]=await Promise.all([F.getDoc(F.doc(fs,'stats','d-'+d)),F.getDoc(F.doc(fs,'stats','total'))]);
     $('vToday').textContent=(a.data()?.n||0).toLocaleString('ar');$('vTotal').textContent=(b.data()?.n||0).toLocaleString('ar');$('visits').hidden=false;
@@ -387,7 +386,7 @@ async function loadVisits(){
     const wk=days.slice(0,7).reduce((s,x)=>s+x[1],0);
     $('visList').innerHTML='<div class="vsum"><div>اليوم<b>'+((days[0]&&days[0][0]===today())?days[0][1]:0)+'</b></div><div>آخر 7 أيام<b>'+wk+'</b></div><div>الإجمالي<b>'+total+'</b></div></div>'+
       (last.length?last.map(([d,n])=>'<div class="vrow"><span>'+esc(new Date(d+'T12:00:00Z').toLocaleDateString('ar',{weekday:'short',day:'numeric',month:'long'}))+'</span><i style="width:'+Math.max(2,n/mx*100)+'%"></i><b>'+n+'</b></div>').join(''):'<p class="note">لا زيارات مسجّلة بعد.</p>')+
-      '<p class="note" style="margin-top:10px">يُحسب كل جهاز مرة واحدة في اليوم بتوقيت تشاد.</p>';
+      '<p class="note" style="margin-top:10px">تُحسب كل زيارة (كل فتح للموقع)، واليوم بتوقيت تشاد.</p>';
   }catch(err){console.error(err);$('visList').innerHTML='<p class="note">تعذّر تحميل الإحصاءات؛ تأكد من تحديث قواعد Firestore.</p>'}
 }
 
