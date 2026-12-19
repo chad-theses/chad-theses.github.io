@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612181811';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612191427';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -368,15 +368,19 @@ async function onUser(u){
 
 /* ---------- visits (every page load counts, Chad time) ---------- */
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Ndjamena',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+// counted over plain HTTPS (REST), so it works even when the Firebase SDK cannot load
+const RB=()=>'https://firestore.googleapis.com/v1/projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
 async function countVisit(){
-  const d=today();
+  if(!firebaseConfig||!firebaseConfig.projectId)return;
+  const d=today(),path=id=>'projects/'+firebaseConfig.projectId+'/databases/(default)/documents/stats/'+id;
   try{
     if(!navigator.webdriver){
-      const inc={n:F.increment(1)};
-      await Promise.all([F.setDoc(F.doc(fs,'stats','d-'+d),inc,{merge:true}),F.setDoc(F.doc(fs,'stats','total'),inc,{merge:true})]);
+      await fetch(RB()+':commit',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({writes:['d-'+d,'total'].map(id=>({transform:{document:path(id),fieldTransforms:[{fieldPath:'n',increment:{integerValue:'1'}}]}}))})});
     }
-    const [a,b]=await Promise.all([F.getDoc(F.doc(fs,'stats','d-'+d)),F.getDoc(F.doc(fs,'stats','total'))]);
-    $('vToday').textContent=(a.data()?.n||0).toLocaleString('ar');$('vTotal').textContent=(b.data()?.n||0).toLocaleString('ar');$('visits').hidden=false;
+    const g=async id=>{const r=await fetch(RB()+'/stats/'+id);if(!r.ok)return 0;const j=await r.json();return +((j.fields&&j.fields.n&&j.fields.n.integerValue)||0)};
+    const [a,b]=await Promise.all([g('d-'+d),g('total')]);
+    $('vToday').textContent=a.toLocaleString('ar');$('vTotal').textContent=b.toLocaleString('ar');$('visits').hidden=false;
   }catch(err){console.warn('visits',err)}
 }
 async function loadVisits(){
@@ -393,19 +397,19 @@ async function loadVisits(){
 
 /* ---------- catalog: theses bundled into a few docs (few reads per visit) ---------- */
 let thesesUnsub=null,catMeta=null,syncT=null;
-function setRows(r){rows=r;renderMeta();render();renderMine();renderAdmin()}
+function setRows(r,isLive){if(isLive)live=true;rows=r;renderMeta();render();renderMine();renderAdmin()}
 function watchTheses(){
   if(thesesUnsub)return;
   thesesUnsub=F.onSnapshot(F.collection(fs,'theses'),snap=>{
-    setRows(snap.docs.map(d=>({...d.data(),id:d.id})));
+    setRows(snap.docs.map(d=>({...d.data(),id:d.id})),true);
     if(admin)scheduleSync();
-  },err=>{console.error(err);ready=false;render()});
+  },err=>{console.error(err);if(!rows.length)ready=false;render()});
 }
 async function loadCatalog(){
   const snap=await F.getDocs(F.collection(fs,'catalog'));
   const chunks=snap.docs.filter(d=>/^c\d+$/.test(d.id)).sort((a,b)=>a.id.slice(1)-b.id.slice(1));
   if(!chunks.length){watchTheses();return}      // not built yet: read theses directly
-  if(!thesesUnsub)setRows(chunks.flatMap(d=>d.data().items||[]));
+  if(!thesesUnsub)setRows(chunks.flatMap(d=>d.data().items||[]),true);
 }
 const hashStr=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+'-'+t.length};
 function scheduleSync(){clearTimeout(syncT);syncT=setTimeout(()=>syncCatalog().catch(err=>console.error('catalog',err)),1500)}
@@ -429,6 +433,10 @@ async function syncCatalog(){
 {const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}
 {const qs=new URLSearchParams(location.search).get('q');if(qs){$('q').value=qs;$('q0').value=qs}}
 renderMeta();render();renderMine();route();
+// نسخة محفوظة من الفهرس تظهر فورًا، ثم تُستبدل بالبيانات الحية إن اتصلت قاعدة البيانات
+let live=false;
+fetch('theses.json?v='+Date.now()).then(r=>r.ok?r.json():[]).then(a=>{if(!live&&Array.isArray(a)&&a.length)setRows(a)}).catch(()=>{});
+countVisit();
 (async()=>{
   try{
     if(!firebaseConfig||!firebaseConfig.projectId)throw new Error('missing firebase config');
@@ -439,7 +447,6 @@ renderMeta();render();renderMine();route();
     ready=true;
     loadCatalog().catch(err=>{console.error(err);watchTheses()});
     au.onAuthStateChanged(auth,onUser);
-    countVisit();
     route();
-  }catch(err){console.error(err);ready=false;render()}
+  }catch(err){console.error(err);if(!rows.length)ready=false;render()}
 })();
