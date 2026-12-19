@@ -70,6 +70,7 @@ nav a.cta:hover{background:var(--blue2);color:#fff}
  nav a{flex:none;font-size:14px;padding:5px 11px;background:var(--soft)}
  nav{justify-content:space-between}
 }
+@media(max-width:560px){header nav a[href="#volunteer"]{display:none}}
 @media(max-width:430px){header nav a[href="#about"]{display:none}
  nav a.cta{margin:0}
 }
@@ -339,12 +340,23 @@ footer .wrap{display:block}
 .stats .wrap{grid-template-columns:repeat(5,minmax(0,1fr))}
 .stat:nth-child(4) b{background-image:linear-gradient(135deg,var(--clay),#8a5225)}
 @media(max-width:640px){.stats .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:first-child{grid-column:1/-1}.stat{border-inline-start:0!important;border-top:1px solid var(--line)}.stat:first-child{border-top:0}.stat:nth-child(odd):not(:first-child){border-inline-start:1px solid var(--line)!important}}
+
+.vol{background:linear-gradient(180deg,transparent,rgba(245,184,0,.07))}
+.vol .vroles{grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.vol .vroles{grid-template-columns:1fr}}.vol .vroles li{font-size:14px;line-height:1.5;align-items:flex-start}.vol .vroles li b{display:block;font-family:var(--hf);font-size:16px;color:#0b2a6f}
+.chks{display:flex;flex-wrap:wrap;gap:8px}
+.chks label{display:inline-flex;align-items:center;gap:8px;font-weight:500;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer;font-size:14.5px}
+.chks input{width:auto;min-height:0;accent-color:#b3262e}
+.vrow{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--sh)}
+.vrow.done{opacity:.6}
+.vrow h4{font-family:var(--hf);font-size:19px;margin:0 0 6px}
+.vrow dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0;font-size:15px}.vrow dt{color:var(--mute)}.vrow dd{margin:0;white-space:pre-wrap}
+.vrow .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#0b2a6f"/><rect x="12" width="12" height="36" fill="#f5b800"/><rect x="24" width="12" height="36" fill="#d11a3f"/><path d="M8 25V11l5 3 5-3 5 3 5-3v14l-5 3-5-3-5 3z" fill="#fff" opacity=".92"/></svg>بحوث ورسائل التشاديين</a>
-  <nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#about">عن الموقع</a><a class="cta" href="#add">أضف رسالة</a><a href="#admin" id="navAdmin" hidden>لوحة التحكم <span class="badge" id="navPend"></span></a></nav>
+  <nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#about">عن الموقع</a><a href="#volunteer">تطوّع</a><a class="cta" href="#add">أضف رسالة</a><a href="#admin" id="navAdmin" hidden>لوحة التحكم <span class="badge" id="navPend"></span></a></nav>
 </div></header>
 
 <section class="hero band" id="top"><div class="wrap">
@@ -452,6 +464,16 @@ footer .wrap{display:block}
   <datalist id="uniList"></datalist><datalist id="countryList"></datalist>
 </div></section>
 
+<section class="band add vol" id="volunteer"><div class="wrap">
+  <div>
+    <span class="eyebrow">تطوّع معنا</span><h2>كن شريكًا في بناء الفهرس</h2>
+    <p>باب التطوع مفتوح لمن أراد أن يسهم في جمع النتاج العلمي للباحثين التشاديين وفهرسته وخدمته. التطوع عن بُعد، ومن أي بلد، وفي وقتك المتاح.</p>
+    <ol class="vroles"><li><span><b>جمع البيانات</b>تتبّع رسائل التشاديين في فهارس الجامعات</span></li><li><span><b>الإدخال والتدقيق</b>إدخال البيانات ومراجعتها وتصحيحها</span></li><li><span><b>التواصل</b>مع الباحثين والجامعات والروابط الطلابية</span></li><li><span><b>الإعلام والتصميم</b>النشر والتصميم وصناعة المحتوى</span></li><li><span><b>الترجمة</b>فهرسة البحوث المكتوبة بالفرنسية والإنجليزية</span></li><li><span><b>التقنية</b>تطوير الموقع وتحسينه</span></li></ol>
+    <p class="note">بياناتك لا تُنشر، ولا يطّلع عليها إلا إدارة الموقع للتواصل معك.</p>
+  </div>
+  <form id="vf" novalidate></form>
+</div></section>
+
 <section class="band admin" id="login" hidden><div class="wrap" style="max-width:640px">
   <h2 style="font-size:clamp(28px,3.4vw,40px);margin-bottom:10px">دخول الإدارة</h2>
   <p id="loginTxt">سجّل الدخول بحساب Google المعتمد مشرفًا على الموقع.</p>
@@ -461,7 +483,7 @@ footer .wrap{display:block}
 <section class="band admin" id="admin" hidden><div class="wrap">
   <div class="head"><div><h2>لوحة التحكم</h2><p>راجع الرسائل المقترحة، وأضف رسائل تُنشر مباشرة، وعدّل المنشور.</p></div></div>
   <div class="kpis"><div><b id="kPend">0</b><span>بانتظار المراجعة</span></div><div><b id="kPub">0</b><span>منشورة</span></div><div><b id="kRej">0</b><span>مرفوضة</span></div></div>
-  <div class="tabs" id="tabs"><button type="button" data-t="pend" class="on">بانتظار المراجعة</button><button type="button" data-t="new">إضافة رسالة</button><button type="button" data-t="txt">إضافة من نص</button><button type="button" data-t="pub">إدارة المنشور</button><button type="button" data-t="vis">الزوار</button><button type="button" id="logout" class="out">تسجيل الخروج</button></div>
+  <div class="tabs" id="tabs"><button type="button" data-t="pend" class="on">بانتظار المراجعة</button><button type="button" data-t="new">إضافة رسالة</button><button type="button" data-t="txt">إضافة من نص</button><button type="button" data-t="pub">إدارة المنشور</button><button type="button" data-t="vis">الزوار</button><button type="button" data-t="vol">المتطوعون <span class="badge" id="volN"></span></button><button type="button" id="logout" class="out">تسجيل الخروج</button></div>
   <div id="t_pend" class="tab"></div>
   <div id="t_new" class="tab" hidden><div id="editBanner" class="banner" hidden></div><form id="af" novalidate></form></div>
   
@@ -472,6 +494,7 @@ footer .wrap{display:block}
     <div class="acts"><button class="btn" type="button" id="txGo">ترتيب النص</button><button class="ghost" type="button" id="txClear">مسح</button></div>
     <div id="txOut"></div>
   </div>
+  <div id="t_vol" class="tab" hidden><div id="volList"><p class="note">جارٍ التحميل…</p></div></div>
   <div id="t_vis" class="tab" hidden><div id="visList"><p class="note">جارٍ التحميل…</p></div></div>
   <div id="t_pub" class="tab" hidden><label style="max-width:420px;margin-bottom:12px">بحث في المنشور<input id="pq" type="search"></label><div id="pubList"></div></div>
 </div></section>
@@ -486,7 +509,7 @@ footer .wrap{display:block}
 <footer class="band" style="padding-block:34px 22px"><div class="wrap">
   <div class="fmain">
     <div class="ftext"><b>بحوث ورسائل التشاديين</b><span>فهرس علمي مفتوح للمساهمة.</span>
-    <nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#add">أضف رسالة</a><a href="#about">عن الموقع</a></nav></div>
+    <nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#add">أضف رسالة</a><a href="#volunteer">تطوّع معنا</a><a href="#about">عن الموقع</a></nav></div>
   </div>
   <p class="visits" id="visits" hidden><span>زيارات اليوم <b id="vToday">0</b></span><span>إجمالي الزيارات <b id="vTotal">0</b></span></p>
   <p class="copy">© <span id="yr">2026</span> جميع الحقوق محفوظة لموقع <b>بحوث ورسائل التشاديين</b></p>
@@ -497,6 +520,6 @@ footer .wrap{display:block}
   <div class="da"><button class="btn" id="dCopy" type="button">نسخ التوثيق</button><a class="btn red" id="dLink" target="_blank" rel="noopener">فتح الرسالة</a><button class="ghost" id="dDel" type="button">حذف</button><button class="ghost" id="dClose" type="button">إغلاق</button></div>
 </dialog>
 
-<script type="module" src="app.js?v=202612191427"></script>
+<script type="module" src="app.js?v=202612191531"></script>
 </body>
 </html>

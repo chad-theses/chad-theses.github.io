@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612191427';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612191531';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -169,7 +169,7 @@ function renderAdmin(){
   const pr=rows.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
   $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
 }
-function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub','vis'].forEach(k=>$('t_'+k).hidden=k!==t);if(t==='vis')loadVisits()}
+function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub','vis','vol'].forEach(k=>$('t_'+k).hidden=k!==t);if(t==='vis')loadVisits();if(t==='vol')loadVolunteers()}
 function startEdit(src,x){
   edit={src,id:x.id};fillForm('a_',x);
   $('editBanner').hidden=false;$('editBanner').textContent=src!=='pub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
@@ -360,7 +360,7 @@ async function onUser(u){
     return;
   }
   $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;
-  watchTheses();
+  watchTheses();loadVolunteers();
   unsubAdmin.push(F.onSnapshot(F.collection(fs,'submissions'),snap=>{subs=snap.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},err=>console.error(err)));
   try{const r=await fetch('imports.json?v='+Date.now());if(r.ok){const a=await r.json();if(Array.isArray(a))imports=a.slice(0,500)}}catch(_){}
   renderAdmin();route();
@@ -428,6 +428,62 @@ async function syncCatalog(){
   const meta={chunks:chunks.length,count:items.length,sig,updated:F.serverTimestamp()};
   b.set(F.doc(fs,'catalog','meta'),meta);await b.commit();catMeta=meta;
 }
+
+
+/* ---------- volunteers ---------- */
+const VAREAS=['جمع البيانات','الإدخال والتدقيق','التواصل','الإعلام والتصميم','الترجمة','التقنية'];
+const VQUAL=['طالب بكالوريوس','بكالوريوس','طالب دراسات عليا','ماجستير','دكتوراه','غير ذلك'],VTIME=['ساعة إلى ساعتين أسبوعيًا','3 إلى 5 ساعات أسبوعيًا','أكثر من 5 ساعات أسبوعيًا'];
+const VF=[['name','الاسم الكامل',1,'',120],['wa','رقم الواتساب مع رمز الدولة',1,'',30,' dir="ltr" inputmode="tel" placeholder="+235…"'],['email','البريد الإلكتروني',0,'',120,' type="email" dir="ltr"'],['place','بلد الإقامة والمدينة',1,'',120],
+ ['qual','المؤهل العلمي',1,'sel',60,VQUAL],['specuni','التخصص والجامعة',0,'',200],['areas','مجالات التطوع التي ترغب فيها',1,'chk',600,VAREAS],['langs','اللغات التي تجيدها',0,'chk',200,['العربية','الفرنسية','الإنجليزية']],
+ ['time','الوقت المتاح',1,'sel',60,VTIME],['unis','هل تعرف جامعة أو جهة فيها رسائل لتشاديين؟ اذكرها',0,'ta',1000],['skills','خبراتك أو مهاراتك ذات الصلة',0,'ta',1000],['notes','ملاحظات أو اقتراحات',0,'ta',1000]];
+$('vf').innerHTML=VF.map(([k,l,r,t,mx,x])=>{const lt='<span class="lt">'+l+(r?'<span class="req">*</span>':'')+'</span>';
+  if(t==='chk')return '<div class="full"><span class="lt" style="display:block;margin-bottom:8px;font-weight:500">'+l+(r?'<span class="req">*</span>':'')+'</span><div class="chks" id="v_'+k+'">'+x.map(v=>'<label><input type="checkbox" value="'+esc(v)+'">'+esc(v)+'</label>').join('')+'</div></div>';
+  if(t==='sel')return '<label>'+lt+'<select id="v_'+k+'">'+opts(x,'اختر…')+'</select></label>';
+  if(t==='ta')return '<label class="full">'+lt+'<textarea id="v_'+k+'" maxlength="'+mx+'"></textarea></label>';
+  return '<label>'+lt+'<input id="v_'+k+'" maxlength="'+mx+'"'+(x||'')+'></label>'}).join('')+
+  '<input id="v_hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none">'+
+  '<div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn red" type="submit" id="v_save">أرسل طلب التطوع</button><span class="msg" id="v_msg" role="status"></span></div>';
+const vread=k=>{const el=$('v_'+k);return el.classList.contains('chks')?[...el.querySelectorAll('input:checked')].map(i=>i.value).join('، '):el.value.trim()};
+$('vf').addEventListener('submit',async e=>{
+  e.preventDefault();if($('v_hp').value)return;
+  const rec={};VF.forEach(([k])=>{const v=vread(k);if(v)rec[k]=v});
+  if(VF.some(([k,,r])=>r&&!rec[k]))return say('v_','أكمل الحقول المعلّمة بنجمة، واختر مجالًا واحدًا على الأقل.','#b3262e');
+  if(!/^\+?[\d\s()-]{6,30}$/.test(rec.wa))return say('v_','اكتب رقم الواتساب بالأرقام مع رمز الدولة.','#b3262e');
+  if(rec.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rec.email))return say('v_','البريد الإلكتروني غير صحيح.','#b3262e');
+  rec.status='new';
+  const btn=$('v_save');btn.disabled=true;say('v_','جارٍ الإرسال…');
+  try{
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    const name='projects/'+firebaseConfig.projectId+'/databases/(default)/documents/volunteers/'+id;
+    const fields={};Object.entries(rec).forEach(([k,v])=>fields[k]={stringValue:v});
+    const r=await fetch(RB()+':commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[{update:{name,fields},updateTransforms:[{fieldPath:'submitted',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    $('vf').reset();say('v_','✓ وصل طلبك، جزاك الله خيرًا، وسنتواصل معك قريبًا إن شاء الله.','#138a52');
+  }catch(err){console.error(err);say('v_','تعذّر الإرسال، حاول مرة أخرى بعد قليل.','#b3262e')}
+  finally{btn.disabled=false}
+});
+async function loadVolunteers(){
+  const box=$('volList');
+  try{
+    const snap=await F.getDocs(F.collection(fs,'volunteers'));
+    const L=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>ms(b.submitted)-ms(a.submitted));
+    const nw=L.filter(x=>x.status!=='done').length;$('volN').textContent=nw||'';
+    const lab={wa:'واتساب',email:'البريد',place:'الإقامة',qual:'المؤهل',specuni:'التخصص والجامعة',areas:'المجالات',langs:'اللغات',time:'الوقت المتاح',unis:'جامعات يعرفها',skills:'الخبرات',notes:'ملاحظات'};
+    box.innerHTML=L.length?'<p class="note" style="margin-bottom:12px">عدد الطلبات: '+L.length+' (جديد: '+nw+')</p>'+L.map(x=>{
+      const wa=String(x.wa||'').replace(/[^\d]/g,'');
+      return '<div class="vrow'+(x.status==='done'?' done':'')+'"><h4>'+esc(x.name)+'</h4><span class="note">'+(ms(x.submitted)?new Date(ms(x.submitted)).toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric'}):'')+(x.status==='done'?' · تم التواصل':' · جديد')+'</span><dl>'+
+      Object.keys(lab).filter(k=>x[k]).map(k=>'<dt>'+lab[k]+'</dt><dd>'+(k==='wa'?'<a href="https://wa.me/'+wa+'" target="_blank" rel="noopener" dir="ltr">'+esc(x.wa)+'</a>':k==='email'?'<a href="mailto:'+esc(x.email)+'" dir="ltr">'+esc(x.email)+'</a>':esc(x[k]))+'</dd>').join('')+
+      '</dl><div class="acts"><button class="ghost" type="button" data-v="st" data-id="'+esc(x.id)+'" data-s="'+(x.status==='done'?'new':'done')+'">'+(x.status==='done'?'إرجاعه إلى جديد':'تم التواصل ✓')+'</button><button class="ghost" type="button" data-v="del" data-id="'+esc(x.id)+'">حذف</button></div></div>'}).join(''):'<p class="note">لا طلبات تطوع بعد.</p>';
+  }catch(err){console.error(err);box.innerHTML='<p class="note">تعذّر تحميل طلبات التطوع؛ تأكد من تحديث قواعد Firestore.</p>'}
+}
+$('volList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-v]');if(!b||!admin)return;const ref=F.doc(fs,'volunteers',b.dataset.id);
+  try{
+    if(b.dataset.v==='del'){if(!confirm2(b,'vd'+b.dataset.id,'حذف'))return;await F.deleteDoc(ref)}
+    else await F.updateDoc(ref,{status:b.dataset.s});
+    loadVolunteers();
+  }catch(err){console.error(err);b.textContent='تعذّر'}
+});
 
 /* ---------- boot ---------- */
 {const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}

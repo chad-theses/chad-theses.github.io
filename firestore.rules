@@ -23,6 +23,20 @@ service cloud.firestore {
         && m.submitted == request.time;
     }
 
+    function validVolunteer(m) {
+      return m.keys().hasOnly(['name','wa','email','place','qual','specuni','areas','langs','time','unis','skills','notes','status','submitted'])
+        && m.name is string && m.name.size() > 0 && m.name.size() <= 120
+        && m.wa is string && m.wa.size() >= 6 && m.wa.size() <= 30
+        && m.place is string && m.place.size() > 0 && m.place.size() <= 120
+        && m.qual is string && m.qual.size() > 0 && m.qual.size() <= 60
+        && m.areas is string && m.areas.size() > 0 && m.areas.size() <= 600
+        && m.time is string && m.time.size() > 0 && m.time.size() <= 60
+        && optStr(m, 'email', 120) && optStr(m, 'specuni', 200) && optStr(m, 'langs', 200)
+        && optStr(m, 'unis', 1000) && optStr(m, 'skills', 1000) && optStr(m, 'notes', 1000)
+        && m.status == 'new'
+        && m.submitted == request.time;
+    }
+
     // الفهرس المنشور: يقرؤه الجميع، ويكتبه المشرفون فقط
     match /theses/{id} {
       allow read: if true;
@@ -49,6 +63,12 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['n'])
         && request.resource.data.n == resource.data.n + 1;
       allow delete: if false;
+    }
+
+    // طلبات التطوع: يرسلها أي زائر، ولا يقرؤها إلا المشرفون
+    match /volunteers/{id} {
+      allow create: if validVolunteer(request.resource.data);
+      allow read, update, delete: if isAdmin();
     }
 
     // قائمة المشرفين: تُدار من لوحة Firebase فقط
