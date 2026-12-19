@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612191531';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612191552';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -336,7 +336,8 @@ $('txOut').addEventListener('click',async e=>{
 
 /* login */
 function showLogin(){ $('login').hidden=false;$('login').scrollIntoView() }
-function route(){ if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
+function route(){ const vs=location.hash==='#volunteer';if(vs&&$('volunteer').hidden){$('volunteer').hidden=false;setTimeout(()=>$('volunteer').scrollIntoView({behavior:'smooth'}),30)}
+  if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
 window.addEventListener('hashchange',route);
 $('loginBtn').addEventListener('click',async()=>{
   if(!ready){$('loginTxt').textContent='قاعدة البيانات غير متصلة.';return}
@@ -485,6 +486,7 @@ $('volList').addEventListener('click',async e=>{
   }catch(err){console.error(err);b.textContent='تعذّر'}
 });
 
+$('vClose').addEventListener('click',()=>{$('volunteer').hidden=true;history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'smooth'})});
 /* ---------- boot ---------- */
 {const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}
 {const qs=new URLSearchParams(location.search).get('q');if(qs){$('q').value=qs;$('q0').value=qs}}
