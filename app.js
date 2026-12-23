@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612191555';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612231007';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -203,7 +203,6 @@ $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   if($('i_hp').value)return;                       // spam trap
   const rec=readForm('i_');if(typeof rec==='string')return say('i_',rec,'var(--red)');
-  if(!ready)return say('i_','الموقع غير متصل بقاعدة البيانات الآن؛ أعد المحاولة لاحقًا.','var(--red)');
   const file=$('i_file')?.files?.[0];
   if(file){
     if(!UPTYPES.test(file.name))return say('i_','الملف يجب أن يكون PDF أو Word.','var(--red)');
@@ -216,7 +215,7 @@ $('f').addEventListener('submit',async e=>{
       if(rec.link&&rec.link!==url)rec.abs=(rec.abs+(rec.abs?'\n':'')+'رابط آخر: '+rec.link).slice(0,MAX.abs);
       rec.link=url;say('i_','رُفع الملف، جارٍ الإرسال…');
     }
-    const ref=await F.addDoc(F.collection(fs,'submissions'),{...rec,status:'pending',submitted:F.serverTimestamp()});
+    const ref=await restCreate('submissions',{...rec,status:'pending'});
     saveMine([...loadMine(),{id:ref.id,title:rec.title,at:Date.now()}]);renderMine();
     fillForm('i_',null);if($('i_file'))$('i_file').value='';say('i_','وصلت رسالتك، وستُنشر بعد مراجعة الإدارة. جزاك الله خيرًا.','#1f7a4a');
   }catch(err){console.error(err);say('i_','لم تُرسل؛ تحقق من الاتصال وأعد المحاولة.','var(--red)')}
@@ -370,6 +369,16 @@ async function onUser(u){
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Ndjamena',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 // counted over plain HTTPS (REST), so it works even when the Firebase SDK cannot load
 const RB=()=>'https://firestore.googleapis.com/v1/projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
+// creates a document over plain HTTPS (REST) so submitting works even where the Firebase SDK cannot load
+async function restCreate(col,rec){
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+  const name='projects/'+firebaseConfig.projectId+'/databases/(default)/documents/'+col+'/'+id;
+  const fields={};Object.entries(rec).forEach(([k,v])=>{if(v!==''&&v!=null)fields[k]={stringValue:String(v)}});
+  const r=await fetch(RB()+':commit',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({writes:[{update:{name,fields},updateTransforms:[{fieldPath:'submitted',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return {id};
+}
 async function countVisit(){
   if(!firebaseConfig||!firebaseConfig.projectId)return;
   const d=today(),path=id=>'projects/'+firebaseConfig.projectId+'/databases/(default)/documents/stats/'+id;
