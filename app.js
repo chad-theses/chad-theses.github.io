@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612231007';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612231703';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ','كتاب'];
 const SPEC=['التفسير وعلوم القرآن','الحديث وعلومه','العقيدة','الفقه وأصوله','الدعوة والثقافة الإسلامية','اللغة العربية وآدابها','النحو والصرف','الأدب والنقد','التاريخ والحضارة','التربية','الاقتصاد الإسلامي','القانون والشريعة','العلوم الاجتماعية','الإعلام والاتصال','العلوم السياسية والعلاقات الدولية','الجغرافيا','العلوم البحتة والتطبيقية','الحاسوب وتقنية المعلومات','الإدارة والاقتصاد','العلوم الصحية والطبية','أخرى'];
@@ -337,10 +337,26 @@ $('txOut').addEventListener('click',async e=>{
 function showLogin(){ $('login').hidden=false;$('login').scrollIntoView() }
 function route(){ if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
 window.addEventListener('hashchange',route);
+let loggingIn=false;
+const LOGIN_MSG={'auth/cancelled-popup-request':'أُغلقت نافذة الدخول قبل إتمامه. اضغط الزر مرة واحدة فقط، وانتظر حتى تفتح نافذة Google وتختار حسابك.',
+ 'auth/popup-closed-by-user':'أُغلقت نافذة الدخول قبل اختيار الحساب. اضغط الزر مرة أخرى، واختر حسابك في النافذة التي تفتح.',
+ 'auth/network-request-failed':'تعذّر الاتصال بالإنترنت. تحقق من الشبكة وأعد المحاولة.',
+ 'auth/unauthorized-domain':'هذا النطاق غير مسموح له بتسجيل الدخول في إعدادات Firebase.',
+ 'auth/too-many-requests':'محاولات كثيرة متتابعة. انتظر قليلًا ثم أعد المحاولة.'};
 $('loginBtn').addEventListener('click',async()=>{
   if(!ready){$('loginTxt').textContent='قاعدة البيانات غير متصلة.';return}
+  if(loggingIn)return;                                   // ignore double taps (they cancel the open popup)
+  loggingIn=true;const b=$('loginBtn');b.disabled=true;$('loginTxt').textContent='جارٍ فتح نافذة Google…';
   try{await F.signInWithPopup(auth,new F.GoogleAuthProvider())}
-  catch(err){console.error(err);$('loginTxt').textContent='تعذّر الدخول: '+(err.code||'خطأ غير معروف')}
+  catch(err){
+    console.error(err);
+    if(err.code==='auth/popup-blocked'||err.code==='auth/operation-not-supported-in-this-environment'){
+      $('loginTxt').textContent='جارٍ التحويل إلى صفحة الدخول…';
+      try{await F.signInWithRedirect(auth,new F.GoogleAuthProvider());return}catch(e2){console.error(e2);err=e2}
+    }
+    $('loginTxt').textContent=LOGIN_MSG[err.code]||('تعذّر الدخول: '+(err.code||'خطأ غير معروف'));
+  }
+  finally{loggingIn=false;b.disabled=false}
 });
 const doLogout=()=>F&&F.signOut(auth);
 $('logout').addEventListener('click',doLogout);$('logout2').addEventListener('click',doLogout);
