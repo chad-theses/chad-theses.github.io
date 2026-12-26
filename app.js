@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261611';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261618';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -409,7 +409,8 @@ const LOGIN_MSG={'auth/cancelled-popup-request':'أُغلقت نافذة الد�
  'auth/unauthorized-domain':'هذا النطاق غير مسموح له بتسجيل الدخول في إعدادات Firebase.',
  'auth/too-many-requests':'محاولات كثيرة متتابعة. انتظر قليلًا ثم أعد المحاولة.'};
 $('loginBtn').addEventListener('click',async()=>{
-  if(!ready){$('loginTxt').textContent='قاعدة البيانات غير متصلة.';return}
+  if(ready===null){$('loginTxt').textContent='لحظة، تُحمَّل خدمة الدخول… اضغط الزر بعد ثوانٍ.';return}
+  if(!ready){$('loginTxt').textContent='تعذّر تحميل خدمة الدخول من Google على هذه الشبكة. جرّب شبكة أخرى (واي فاي أو بيانات الجوال)، وافتح الموقع في متصفح Chrome.';return}
   if(loggingIn)return;                                   // ignore double taps (they cancel the open popup)
   loggingIn=true;const b=$('loginBtn');b.disabled=true;$('loginTxt').textContent='جارٍ فتح نافذة Google…';
   try{await F.signInWithPopup(auth,new F.GoogleAuthProvider())}
@@ -429,9 +430,10 @@ $('logout').addEventListener('click',doLogout);$('logout2').addEventListener('cl
 async function onUser(u){
   user=u;unsubAdmin.forEach(f=>f());unsubAdmin=[];admin=false;subs=[];
   $('admin').hidden=true;$('navAdmin').hidden=true;$('uidBox').hidden=true;$('logout2').hidden=!u;$('loginBtn').hidden=!!u;
-  if(!u){$('loginTxt').textContent='سجّل الدخول بحساب Google المعتمد مشرفًا على الموقع.';return}
+  if(!u){try{localStorage.removeItem('chadTheses.adm')}catch(_){}$('loginTxt').textContent='سجّل الدخول بحساب Google المعتمد مشرفًا على الموقع.';return}
   try{admin=(await F.getDoc(F.doc(fs,'admins',u.uid))).exists()}catch(_){admin=false}
   if(!admin){
+    try{localStorage.removeItem('chadTheses.adm')}catch(_){}
     $('loginTxt').textContent='هذا الحساب لا يملك صلاحية الإدارة.';
     const box=$('uidBox');box.hidden=false;
     box.innerHTML='<span>معرّف الحساب:</span><code dir="ltr" id="uidTxt"></code><button class="ghost" type="button" id="uidCopy">نسخ</button>';
@@ -439,7 +441,7 @@ async function onUser(u){
     $('uidCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.uid);$('uidCopy').textContent='تم النسخ'}catch(_){}});
     return;
   }
-  $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;
+  $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;remember('adm','1');
   watchTheses();
   unsubAdmin.push(F.onSnapshot(F.collection(fs,'submissions'),snap=>{subs=snap.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},err=>console.error(err)));
   try{const r=await fetch('imports.json?v='+Date.now());if(r.ok){const a=await r.json();if(Array.isArray(a))imports=a.slice(0,500)}}catch(_){}
@@ -522,6 +524,8 @@ async function syncCatalog(){
 /* ---------- boot ---------- */
 {const y=document.getElementById('yr');if(y)y.textContent=new Date().getFullYear()}
 {const qs=new URLSearchParams(location.search).get('q');if(qs){$('q').value=qs;$('q0').value=qs}}
+// زرّ «الإدارة» لا يظهر إلا على جهاز المشرف بعد دخوله مرة
+if(recall('adm','')==='1')$('navAdmin').hidden=false;
 renderMeta();render();renderBooks();renderMine();route();
 // نسخة محفوظة من الفهرس تظهر فورًا، ثم تُستبدل بالبيانات الحية إن اتصلت قاعدة البيانات
 let live=false;
@@ -534,9 +538,9 @@ countVisit();
     F={...store,...au};
     const a=app.initializeApp(firebaseConfig);
     fs=store.getFirestore(a);auth=au.getAuth(a);
-    ready=true;
+    ready=true;$('loginBtn').disabled=false;if($('loginTxt').textContent.startsWith('لحظة'))$('loginTxt').textContent='سجّل الدخول بحساب Google المعتمد مشرفًا على الموقع.';
     loadCatalog().catch(err=>{console.error(err);watchTheses()});
     au.onAuthStateChanged(auth,onUser);
     route();
-  }catch(err){console.error(err);if(!rows.length)ready=false;render()}
+  }catch(err){console.error(err);ready=false;$('loginBtn').disabled=false;$('loginTxt').textContent='تعذّر تحميل خدمة الدخول من Google على هذه الشبكة. جرّب شبكة أخرى، وافتح الموقع في متصفح Chrome.';render()}
 })();
