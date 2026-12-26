@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261618';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261745';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -390,7 +390,12 @@ function showLogin(){ $('login').hidden=false;$('login').scrollIntoView() }
 // ثلاث صفحات: الرئيسية (تعريف وبحث)، والبحوث والرسائل، ومؤلفات التشاديين
 const THESES_H=['#catalog','#fields','#add','#theses'],ADMIN_H=['#admin','#login'];
 let pgCur=null;
+// صفحة الدخول لا تُفتح إلا من رابط المشرف الخاص (مرة واحدة على كل جهاز)، ولا يراها الزوار
+const ADM_KEY='1uba0rl-12';
+const admDevice=()=>recall('admdev','')==='1'||admin;
 function setPage(){
+  {const raw=location.hash.slice(1);if(raw&&raw.startsWith('admin-')&&hashStr(raw)===ADM_KEY){remember('admdev','1');history.replaceState(null,'','#admin')}}
+  if(ADMIN_H.includes(location.hash)&&!admDevice()){history.replaceState(null,'',location.pathname+location.search)}
   const h=location.hash.split('/')[0];
   const pg=h==='#books'?'books':THESES_H.includes(h)?'theses':ADMIN_H.includes(h)?'admin':'home';
   if(pg===pgCur)return;const first=pgCur===null;pgCur=pg;
@@ -400,7 +405,7 @@ function setPage(){
   const t=h&&h!=='#top'&&document.getElementById(h.slice(1));
   if(t&&pg!=='books'&&pg!=='admin'&&(!first||h!=='#catalog'))setTimeout(()=>t.scrollIntoView(),0);else scrollTo(0,0);
 }
-function route(){ setPage();if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
+function route(){ setPage();if((location.hash==='#login'||location.hash==='#admin')&&admDevice()){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
 window.addEventListener('hashchange',route);
 let loggingIn=false;
 const LOGIN_MSG={'auth/cancelled-popup-request':'أُغلقت نافذة الدخول قبل إتمامه. اضغط الزر مرة واحدة فقط، وانتظر حتى تفتح نافذة Google وتختار حسابك.',
@@ -441,7 +446,7 @@ async function onUser(u){
     $('uidCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u.uid);$('uidCopy').textContent='تم النسخ'}catch(_){}});
     return;
   }
-  $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;remember('adm','1');
+  $('login').hidden=true;$('admin').hidden=false;$('navAdmin').hidden=false;remember('adm','1');remember('admdev','1');
   watchTheses();
   unsubAdmin.push(F.onSnapshot(F.collection(fs,'submissions'),snap=>{subs=snap.docs.map(d=>({...d.data(),id:d.id}));renderAdmin()},err=>console.error(err)));
   try{const r=await fetch('imports.json?v='+Date.now());if(r.ok){const a=await r.json();if(Array.isArray(a))imports=a.slice(0,500)}}catch(_){}
