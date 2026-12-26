@@ -33,3 +33,4 @@
 - `app.js` — منطق الفهرس والإرسال ولوحة التحكم.
 - `firebase-config.js` — إعدادات مشروع Firebase.
 - `firestore.rules` — قواعد الحماية (تُلصق في لوحة Firebase).
+- `android/` — كود تطبيق أندرويد الذي يفتح الموقع (طريقة بنائه في `android/README.md`).

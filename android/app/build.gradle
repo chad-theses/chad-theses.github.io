@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.chadtheses.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.chadtheses.app'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE') ?: '../release.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'chadtheses'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
