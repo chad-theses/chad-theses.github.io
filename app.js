@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261525';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261528';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -71,7 +71,7 @@ function buildForm(p,btn,more,FL){
   const EX=p==='b_'?extraB:extra;
   return (FL||FIELDS).map(([k,l,r,c,t])=>'<label class="'+(c||'')+'"><span class="lt">'+l+(r?'<span class="req">*</span>':'')+'</span>'+
     (Array.isArray(t)?'<select id="'+p+k+'">'+opts(t,'اختر…')+'</select>':t==='ta'?'<textarea id="'+p+k+'" maxlength="'+MAX[k]+'"></textarea>':'<input id="'+p+k+'" maxlength="'+MAX[k]+'"'+(EX[k]||'')+'>')+'</label>').join('')+
-    ((p==='i_'||p==='b_')&&uploadUrl?'<label class="full upl"><span class="lt">'+(p==='b_'?'ملف الكتاب':'ملف الرسالة أو البحث')+' (اختياري)</span><input type="file" id="'+p+'file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><small>PDF أو Word، وحجمه إلى '+UPMB+' ميغابايت. يُحفظ الملف ويُرفق رابطه عند النشر.</small></label>':'')+
+    ((p==='i_'||p==='b_')&&uploadUrl?'<label class="full upl"><span class="lt">'+(p==='b_'?'ملف الكتاب<span class="req">*</span>':'ملف الرسالة أو البحث (اختياري)')+'</span><input type="file" id="'+p+'file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><small>PDF أو Word، وحجمه إلى '+UPMB+' ميغابايت. يُحفظ الملف ويُرفق رابطه عند النشر.</small></label>':'')+
     ((p==='i_'||p==='b_')?'<input id="'+p+'hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none">':'')+
     '<div class="full" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn red" type="submit" id="'+p+'save">'+btn+'</button>'+(more||'')+'<span class="msg" id="'+p+'msg" role="status"></span></div>';
 }
@@ -245,6 +245,7 @@ async function submitForm(p,e,okMsg){
   if($(p+'hp').value)return;                       // spam trap
   const rec=readForm(p);if(typeof rec==='string')return say(p,rec,'var(--red)');
   const file=$(p+'file')?.files?.[0];
+  if(p==='b_'&&!file)return say(p,'ارفع ملف الكتاب (PDF أو Word)؛ رفعه إلزامي.','var(--red)');
   if(file){
     if(!UPTYPES.test(file.name))return say(p,'الملف يجب أن يكون PDF أو Word.','var(--red)');
     if(file.size>UPMB*1048576)return say(p,'حجم الملف أكبر من '+UPMB+' ميغابايت؛ ضع رابطه في خانة الرابط بدلًا من رفعه.','var(--red)');
