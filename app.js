@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261748';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261752';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -180,7 +180,10 @@ function openItem(id){
   $('dList').innerHTML=f.map(p=>'<dt>'+esc(p[0])+'</dt><dd>'+esc(p[1])+'</dd>').join('');
   $('dAbs').innerHTML=x.abs?'<b>'+(bk?'نبذة':'الملخص')+'</b><p style="margin:4px 0 0;white-space:pre-line">'+esc(x.abs)+'</p>':'';
   $('dCite').textContent=citation(x);
-  const ok=/^https:\/\//i.test(x.link||'');$('dLink').style.display=ok?'':'none';if(ok)$('dLink').href=x.link;$('dLink').textContent=bk?'فتح الكتاب':'فتح الرسالة';
+  const ok=/^https:\/\//i.test(x.link||'');$('dLink').style.display=ok?'':'none';
+  // الكتب للقراءة فقط: تُفتح ملفات Drive في وضع المعاينة الذي لا يعرض زرّ التحميل
+  if(ok)$('dLink').href=bk?x.link.replace(/^(https:\/\/drive\.google\.com\/file\/d\/[^/]+)\/(view|edit)[^#]*$/,'$1/preview'):x.link;
+  $('dLink').textContent=bk?'قراءة الكتاب':'فتح الرسالة';
   $('dDel').style.display=admin?'':'none';$('dDel').textContent='تعديل في لوحة التحكم';$('dCopy').textContent='نسخ التوثيق';
   $('dlg').showModal();
 }
