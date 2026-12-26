@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261528';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261539';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -380,7 +380,17 @@ $('txOut').addEventListener('click',async e=>{
 
 /* login */
 function showLogin(){ $('login').hidden=false;$('login').scrollIntoView() }
-function route(){ if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
+// صفحتان مستقلتان: البحوث والرسائل (الرئيسية)، ومؤلفات التشاديين (#books)
+let pgBooks=null;
+function setPage(){
+  const bk=location.hash==='#books'||location.hash.startsWith('#books/');
+  if(bk===pgBooks)return;const first=pgBooks===null;pgBooks=bk;
+  document.body.classList.toggle('pg-books',bk);
+  document.querySelectorAll('header nav a').forEach(l=>l.classList.toggle('on',bk?l.getAttribute('href')==='#books':false));
+  if(bk)scrollTo(0,0);
+  else if(!first){const t=location.hash&&document.getElementById(location.hash.slice(1));if(t&&!t.hidden)t.scrollIntoView();else scrollTo(0,0)}
+}
+function route(){ setPage();if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
 window.addEventListener('hashchange',route);
 let loggingIn=false;
 const LOGIN_MSG={'auth/cancelled-popup-request':'أُغلقت نافذة الدخول قبل إتمامه. اضغط الزر مرة واحدة فقط، وانتظر حتى تفتح نافذة Google وتختار حسابك.',

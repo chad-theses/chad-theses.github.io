@@ -364,6 +364,11 @@ footer .wrap{display:block}
 .bformbox{margin-top:26px}.bformbox h3{color:#fff;font-size:26px;margin-bottom:6px}.bformbox .note{color:#cfd6ea;margin-bottom:14px}
 #bf{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:28px;padding:clamp(18px,3vw,34px);box-shadow:var(--sh2)}
 .books #pager button,.books .pager .ghost{color:#fff;border-color:rgba(255,255,255,.4)}
+
+body.pg-books #top,body.pg-books .stats,body.pg-books #catalog,body.pg-books #fields,body.pg-books #add,body.pg-books #login,body.pg-books #admin{display:none!important}
+body:not(.pg-books) #books{display:none}
+body.pg-books #books{min-height:calc(100vh - 140px)}
+header nav a.on{background:rgba(245,184,0,.18);color:#f5b800}
 </style>
 </head>
 <body>
@@ -543,6 +548,6 @@ footer .wrap{display:block}
   <div class="da"><button class="btn" id="dCopy" type="button">نسخ التوثيق</button><a class="btn red" id="dLink" target="_blank" rel="noopener">فتح الرسالة</a><button class="ghost" id="dDel" type="button">حذف</button><button class="ghost" id="dClose" type="button">إغلاق</button></div>
 </dialog>
 
-<script type="module" src="app.js?v=202612261528"></script>
+<script type="module" src="app.js?v=202612261539"></script>
 </body>
 </html>
