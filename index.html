@@ -70,7 +70,7 @@ nav a.cta:hover{background:var(--blue2);color:#fff}
  nav a{flex:none;font-size:14px;padding:5px 11px;background:var(--soft)}
  nav{justify-content:space-between}
 }
-@media(max-width:430px){header nav a[href="#about"]{display:none}
+@media(max-width:430px){header nav a[href="#about"],header nav a[href="#fields"]{display:none}
  nav a.cta{margin:0}
 }
 
@@ -374,7 +374,7 @@ header nav a.on{background:rgba(245,184,0,.18);color:#f5b800}
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#0b2a6f"/><rect x="12" width="12" height="36" fill="#f5b800"/><rect x="24" width="12" height="36" fill="#d11a3f"/><path d="M8 25V11l5 3 5-3 5 3 5-3v14l-5 3-5-3-5 3z" fill="#fff" opacity=".92"/></svg>بحوث ورسائل التشاديين</a>
-  <nav><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#books">المؤلفات</a><a href="#about">عن الموقع</a><a class="cta" href="#add">أضف رسالة</a><a href="#admin" id="navAdmin" hidden>لوحة التحكم <span class="badge" id="navPend"></span></a></nav>
+  <nav><a href="#top" id="navTheses">البحوث</a><a href="#catalog">الفهرس</a><a href="#fields">التخصصات</a><a href="#books">المؤلفات</a><a href="#about">عن الموقع</a><a class="cta" href="#add">أضف رسالة</a><a href="#admin" id="navAdmin" hidden>لوحة التحكم <span class="badge" id="navPend"></span></a></nav>
 </div></header>
 
 <section class="hero band" id="top"><div class="wrap">
@@ -548,6 +548,6 @@ header nav a.on{background:rgba(245,184,0,.18);color:#f5b800}
   <div class="da"><button class="btn" id="dCopy" type="button">نسخ التوثيق</button><a class="btn red" id="dLink" target="_blank" rel="noopener">فتح الرسالة</a><button class="ghost" id="dDel" type="button">حذف</button><button class="ghost" id="dClose" type="button">إغلاق</button></div>
 </dialog>
 
-<script type="module" src="app.js?v=202612261539"></script>
+<script type="module" src="app.js?v=202612261600"></script>
 </body>
 </html>
