@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261606';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261611';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -188,36 +188,37 @@ function goCatalog(){if(location.hash!=='#catalog')location.hash='#catalog';else
 function goSpec(s){$('fSpec').value=s;page=1;render();goCatalog()}
 
 /* ---------- admin ---------- */
+let akind='';const kOk=x=>!akind||(akind==='bk')===isBook(x);
 const pending=()=>subs.filter(s=>(s.status||'pending')==='pending'&&!s.id.startsWith('imp-'));
 function renderAdmin(){
   if(!admin)return;
   const pub=new Set(all.map(r=>r.id));
   const rej=new Set(subs.filter(z=>z.id.startsWith('imp-')).map(z=>z.id.slice(4)));
-  const imp=imports.filter(x=>x&&x.id&&!pub.has(x.id)&&!rej.has(String(x.id)));
-  const pend=pending().sort((a,b)=>ms(a.submitted)-ms(b.submitted));
-  $('kPend').textContent=pend.length+imp.length;$('kPub').textContent=all.length;
-  $('kRej').textContent=subs.filter(s=>s.status==='rejected').length;
+  const imp=imports.filter(x=>x&&x.id&&!pub.has(x.id)&&!rej.has(String(x.id))&&kOk(x));
+  const pend=pending().filter(kOk).sort((a,b)=>ms(a.submitted)-ms(b.submitted));
+  $('kPend').textContent=pend.length+imp.length;$('kPub').textContent=all.filter(kOk).length;$('kTh').textContent=rows.length;$('kBk').textContent=books.length;
+  $('kRej').textContent=subs.filter(s=>s.status==='rejected'&&kOk(s)).length;
   $('navPend').textContent=(pend.length+imp.length)||'';
-  const all=[...imp.map(x=>({...x,_k:'imp'})),...pend.map(x=>({...x,_k:'sub'}))];
+  const list=[...imp.map(x=>({...x,_k:'imp'})),...pend.map(x=>({...x,_k:'sub'}))];
   const row=x=>'<div class="row"><span class="src '+x._k+'">'+(x._k==='imp'?'مُجهّزة للإضافة':'مقترحة من زائر')+(isBook(x)?' · كتاب':'')+'</span><h3>'+esc(x.title)+'</h3>'+metaLine(x)+
     (x.sup||x.fac?'<p>'+esc([x.sup?(isBook(x)?'المحقق: ':'المشرف: ')+x.sup:'',x.fac].filter(Boolean).join(' — '))+'</p>':'')+
     (x.abs?'<p>'+esc(x.abs.length>260?x.abs.slice(0,260)+'…':x.abs)+'</p>':'')+
     (/^https:\/\//i.test(x.link||'')?'<p><a href="'+esc(x.link)+'" target="_blank" rel="noopener">الرابط المرفق</a></p>':'')+
     (x._k==='sub'?'<p>أُرسلت في '+esc(fmtDate(x.submitted))+'</p>':'')+
     '<div class="acts"><button class="btn ok" type="button" data-a="ok" data-k="'+x._k+'" data-id="'+esc(x.id)+'">قبول ونشر</button><button class="btn" type="button" data-a="ed" data-k="'+x._k+'" data-id="'+esc(x.id)+'">تعديل ثم نشر</button><button class="ghost" type="button" data-a="no" data-k="'+x._k+'" data-id="'+esc(x.id)+'">رفض</button></div></div>';
-  $('t_pend').innerHTML=all.length?
-    '<div class="allbar"><span>بانتظار المراجعة: <b>'+all.length+'</b></span><button class="btn ok" type="button" id="allGo">قبول ونشر الكل ('+all.length+')</button><span class="msg" id="allMsg" role="status"></span></div>'+all.map(row).join('')
-    :'<div class="empty"><h3>لا رسائل بانتظار المراجعة</h3><p>ستظهر هنا الرسائل التي يقترحها الزوار.</p></div>';
+  $('t_pend').innerHTML=list.length?
+    '<div class="allbar"><span>بانتظار المراجعة: <b>'+list.length+'</b></span><button class="btn ok" type="button" id="allGo">قبول ونشر الكل ('+list.length+')</button><span class="msg" id="allMsg" role="status"></span></div>'+list.map(row).join('')
+    :'<div class="empty"><h3>لا شيء بانتظار المراجعة</h3><p>ستظهر هنا الرسائل والكتب التي يقترحها الزوار.</p></div>';
   const q=norm($('pq').value);
-  const pr=all.filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
+  const pr=all.filter(kOk).filter(x=>!q||norm([x.title,x.author,x.uni].join(' ')).includes(q)).sort((a,b)=>ms(b.added)-ms(a.added));
   $('pubList').innerHTML=pr.length?pr.map(x=>'<div class="row"><h3>'+esc(x.title)+'</h3>'+metaLine(x)+'<div class="acts"><button class="btn" type="button" data-a="pe" data-id="'+esc(x.id)+'">تعديل</button><button class="ghost" type="button" data-a="pd" data-id="'+esc(x.id)+'">حذف</button></div></div>').join(''):'<div class="empty"><h3>لا شيء منشور بعد</h3></div>';
 }
 function tab(t){document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['pend','new','txt','pub','vis'].forEach(k=>$('t_'+k).hidden=k!==t);if(t==='vis')loadVisits()}
 function startEdit(src,x){
   edit={src,id:x.id};fillForm('a_',x);
-  $('editBanner').hidden=false;$('editBanner').textContent=src!=='pub'?'تعدّل رسالة مقترحة؛ ستُنشر بعد الحفظ.':'تعدّل رسالة منشورة.';
+  $('editBanner').hidden=false;const w=isBook(x)?'كتابًا':'رسالة';$('editBanner').textContent=src!=='pub'?'تعدّل '+w+' مقترحًا؛ يُنشر بعد الحفظ.':'تعدّل '+w+' منشورًا.';
   $('a_save').textContent=src!=='pub'?'حفظ ونشر':'حفظ التعديل';$('aCancel').hidden=false;say('a_','');
-  tab('new');$('admin').scrollIntoView();
+  tab('new');if(location.hash!=='#admin')location.hash='#admin';setTimeout(()=>$('admin').scrollIntoView(),0);
 }
 function endEdit(){edit=null;fillForm('a_',null);$('editBanner').hidden=true;$('a_save').textContent='نشر في الفهرس';$('aCancel').hidden=true}
 async function approve(id,rec,submitted){
@@ -281,8 +282,8 @@ $('t_pend').addEventListener('click',async e=>{
     try{
       const pub=new Set(all.map(r=>r.id)),rej=new Set(subs.filter(z=>z.id.startsWith('imp-')).map(z=>z.id.slice(4)));
       const ops=[];
-      for(const x of imports)if(x&&x.id&&!pub.has(x.id)&&!rej.has(String(x.id)))ops.push(b=>b.set(F.doc(fs,'theses',String(x.id)),{...pick(x),added:F.serverTimestamp()}));
-      for(const x of pending())ops.push(b=>{b.set(F.doc(fs,'theses',x.id),{...pick(x),added:F.serverTimestamp(),submitted:x.submitted||null});b.update(F.doc(fs,'submissions',x.id),{status:'approved'})});
+      for(const x of imports)if(x&&x.id&&!pub.has(x.id)&&!rej.has(String(x.id))&&kOk(x))ops.push(b=>b.set(F.doc(fs,'theses',String(x.id)),{...pick(x),added:F.serverTimestamp()}));
+      for(const x of pending().filter(kOk))ops.push(b=>{b.set(F.doc(fs,'theses',x.id),{...pick(x),added:F.serverTimestamp(),submitted:x.submitted||null});b.update(F.doc(fs,'submissions',x.id),{status:'approved'})});
       for(let i=0;i<ops.length;i+=200){const b=F.writeBatch(fs);ops.slice(i,i+200).forEach(f=>f(b));await b.commit()}
       $('allMsg').textContent='نُشرت '+ops.length+' رسالة.';
     }catch(err){console.error(err);btn.disabled=false;$('allMsg').textContent='تعذّر النشر.'}
@@ -302,6 +303,10 @@ $('pubList').addEventListener('click',async e=>{
   if(!confirm2(b,'pd'+x.id,'حذف'))return;
   try{b.disabled=true;await F.deleteDoc(F.doc(fs,'theses',x.id))}catch(err){console.error(err);b.disabled=false;b.textContent='تعذّر الحذف'}
 });
+$('akind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;akind=b.dataset.k;
+  document.querySelectorAll('#akind button').forEach(x=>x.classList.toggle('on',x===b));
+  if(!edit&&!$('a_degree').value&&akind==='bk'){$('a_degree').value=BTYPE[0];relabel()}
+  renderAdmin()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
 $('pq').addEventListener('input',renderAdmin);
 $('aCancel').addEventListener('click',()=>{endEdit();tab('pend')});
@@ -383,17 +388,17 @@ $('txOut').addEventListener('click',async e=>{
 /* login */
 function showLogin(){ $('login').hidden=false;$('login').scrollIntoView() }
 // ثلاث صفحات: الرئيسية (تعريف وبحث)، والبحوث والرسائل، ومؤلفات التشاديين
-const THESES_H=['#catalog','#fields','#add','#theses'];
+const THESES_H=['#catalog','#fields','#add','#theses'],ADMIN_H=['#admin','#login'];
 let pgCur=null;
 function setPage(){
   const h=location.hash.split('/')[0];
-  const pg=h==='#books'?'books':THESES_H.includes(h)?'theses':'home';
+  const pg=h==='#books'?'books':THESES_H.includes(h)?'theses':ADMIN_H.includes(h)?'admin':'home';
   if(pg===pgCur)return;const first=pgCur===null;pgCur=pg;
-  document.body.classList.remove('pg-home','pg-theses','pg-books');document.body.classList.add('pg-'+pg);
-  const on={home:'#top',theses:'#catalog',books:'#books'}[pg];
+  document.body.classList.remove('pg-home','pg-theses','pg-books','pg-admin');document.body.classList.add('pg-'+pg);
+  const on={home:'#top',theses:'#catalog',books:'#books',admin:'#admin'}[pg];
   document.querySelectorAll('header nav a').forEach(l=>l.classList.toggle('on',l.getAttribute('href')===on));
   const t=h&&h!=='#top'&&document.getElementById(h.slice(1));
-  if(t&&pg!=='books'&&(!first||h!=='#catalog'))setTimeout(()=>t.scrollIntoView(),0);else scrollTo(0,0);
+  if(t&&pg!=='books'&&pg!=='admin'&&(!first||h!=='#catalog'))setTimeout(()=>t.scrollIntoView(),0);else scrollTo(0,0);
 }
 function route(){ setPage();if(location.hash==='#login'||location.hash==='#admin'){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
 window.addEventListener('hashchange',route);
