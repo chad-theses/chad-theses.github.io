@@ -1,4 +1,4 @@
-import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261745';
+import { firebaseConfig, uploadUrl } from './firebase-config.js?v=202612261748';
 
 const DEG=['دكتوراه','ماجستير','بحث محكّم','بكالوريوس / ليسانس','دبلوم عالٍ'];
 // المؤلفات (غير الجامعية) تُحفظ مع الرسائل، ويميّزها نوعها في خانة الدرجة
@@ -184,7 +184,7 @@ function openItem(id){
   $('dDel').style.display=admin?'':'none';$('dDel').textContent='تعديل في لوحة التحكم';$('dCopy').textContent='نسخ التوثيق';
   $('dlg').showModal();
 }
-function goCatalog(){if(location.hash!=='#catalog')location.hash='#catalog';else $('catalog').scrollIntoView()}
+function goCatalog(){go('#catalog')}
 function goSpec(s){$('fSpec').value=s;page=1;render();goCatalog()}
 
 /* ---------- admin ---------- */
@@ -218,7 +218,7 @@ function startEdit(src,x){
   edit={src,id:x.id};fillForm('a_',x);
   $('editBanner').hidden=false;const w=isBook(x)?'كتابًا':'رسالة';$('editBanner').textContent=src!=='pub'?'تعدّل '+w+' مقترحًا؛ يُنشر بعد الحفظ.':'تعدّل '+w+' منشورًا.';
   $('a_save').textContent=src!=='pub'?'حفظ ونشر':'حفظ التعديل';$('aCancel').hidden=false;say('a_','');
-  tab('new');if(location.hash!=='#admin')location.hash='#admin';setTimeout(()=>$('admin').scrollIntoView(),0);
+  tab('new');go('#admin');setTimeout(()=>$('admin').scrollIntoView(),0);
 }
 function endEdit(){edit=null;fillForm('a_',null);$('editBanner').hidden=true;$('a_save').textContent='نشر في الفهرس';$('aCancel').hidden=true}
 async function approve(id,rec,submitted){
@@ -394,19 +394,27 @@ let pgCur=null;
 const ADM_KEY='1uba0rl-12';
 const admDevice=()=>recall('admdev','')==='1'||admin;
 function setPage(){
-  {const raw=location.hash.slice(1);if(raw&&raw.startsWith('admin-')&&hashStr(raw)===ADM_KEY){remember('admdev','1');history.replaceState(null,'','#admin')}}
-  if(ADMIN_H.includes(location.hash)&&!admDevice()){history.replaceState(null,'',location.pathname+location.search)}
-  const h=location.hash.split('/')[0];
+  {const raw=NAV.slice(1);if(raw&&raw.startsWith('admin-')&&hashStr(raw)===ADM_KEY){remember('admdev','1');NAV='#admin'}}
+  if(ADMIN_H.includes(NAV)&&!admDevice())NAV='';
+  const h=NAV.split('/')[0];
   const pg=h==='#books'?'books':THESES_H.includes(h)?'theses':ADMIN_H.includes(h)?'admin':'home';
-  if(pg===pgCur)return;const first=pgCur===null;pgCur=pg;
+  const tg=h&&h!=='#top'&&document.getElementById(h.slice(1));
+  if(pg===pgCur){if(pg!=='admin'){if(tg&&h!=='#books')tg.scrollIntoView({behavior:'smooth'});else scrollTo({top:0,behavior:'smooth'})}return}
+  const first=pgCur===null;pgCur=pg;
   document.body.classList.remove('pg-home','pg-theses','pg-books','pg-admin');document.body.classList.add('pg-'+pg);
   const on={home:'#top',theses:'#catalog',books:'#books',admin:'#admin'}[pg];
   document.querySelectorAll('header nav a').forEach(l=>l.classList.toggle('on',l.getAttribute('href')===on));
   const t=h&&h!=='#top'&&document.getElementById(h.slice(1));
   if(t&&pg!=='books'&&pg!=='admin'&&(!first||h!=='#catalog'))setTimeout(()=>t.scrollIntoView(),0);else scrollTo(0,0);
 }
-function route(){ setPage();if((location.hash==='#login'||location.hash==='#admin')&&admDevice()){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
-window.addEventListener('hashchange',route);
+function route(){ setPage();if((NAV==='#login'||NAV==='#admin')&&admDevice()){ if(admin){$('admin').hidden=false;$('admin').scrollIntoView()} else showLogin() } }
+// رابط واحد عام: التنقل داخل الموقع لا يغيّر الرابط في شريط العنوان
+let NAV=location.hash;
+const cleanUrl=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
+cleanUrl();
+function go(h){NAV=h||'';route()}
+document.addEventListener('click',e=>{const l=e.target.closest('a[href^="#"]');if(!l||e.defaultPrevented)return;e.preventDefault();go(l.getAttribute('href'))});
+window.addEventListener('hashchange',()=>{NAV=location.hash;cleanUrl();route()});
 let loggingIn=false;
 const LOGIN_MSG={'auth/cancelled-popup-request':'أُغلقت نافذة الدخول قبل إتمامه. اضغط الزر مرة واحدة فقط، وانتظر حتى تفتح نافذة Google وتختار حسابك.',
  'auth/popup-closed-by-user':'أُغلقت نافذة الدخول قبل اختيار الحساب. اضغط الزر مرة أخرى، واختر حسابك في النافذة التي تفتح.',
