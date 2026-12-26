@@ -350,6 +350,20 @@ footer .wrap{display:block}
 .books .bki{flex:none}
 @media(max-width:700px){.books .bki{display:none}}
 @media(max-width:400px){nav a{padding:5px 9px;font-size:13.5px}}
+
+.books .bkacts{margin-top:6px}.btn.gold{background:linear-gradient(180deg,#ffd75e,#f0b000);color:#061a46}
+.books .bn{font:700 17px/1 var(--hf);background:rgba(245,184,0,.18);color:#f5b800;border:1px solid rgba(245,184,0,.5);padding:8px 14px;border-radius:99px}
+.books .bn:empty{display:none}
+.bbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.bbar input{flex:1 1 280px;min-height:50px;border-radius:99px;border:1.5px solid rgba(245,184,0,.5);background:rgba(255,255,255,.95);color:#13203d;padding:0 20px;font:inherit}
+.bchips{margin-top:0}.bchips button.on{background:#f5b800;border-color:#f5b800;color:#061a46;font-weight:700}
+.blist{margin-top:18px}.blist .item{color:var(--ink)}
+.item.d-bk .spine{background:repeating-linear-gradient(180deg,#b8743c 0 10px,#6e4220 10px 12px)}
+.blist .bempty{background:rgba(255,255,255,.06);border:1.5px dashed rgba(245,184,0,.5);border-radius:22px;padding:28px;text-align:center;color:#d9dff0}
+.blist .bempty h3{color:#fff;font-size:22px;margin-bottom:6px}
+.bformbox{margin-top:26px}.bformbox h3{color:#fff;font-size:26px;margin-bottom:6px}.bformbox .note{color:#cfd6ea;margin-bottom:14px}
+#bf{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:28px;padding:clamp(18px,3vw,34px);box-shadow:var(--sh2)}
+.books #pager button,.books .pager .ghost{color:#fff;border-color:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -454,12 +468,21 @@ footer .wrap{display:block}
 <section class="band books" id="books"><div class="wrap">
   <div class="bk">
     <div class="bkt">
-      <span class="eyebrow">قسم جديد</span>
-      <h2>مؤلفات التشاديين <span class="soon">قريبًا</span></h2>
-      <p>صفحة تجمع مؤلفات العلماء والباحثين التشاديين من غير البحوث والرسائل الجامعية، في العلوم الشرعية والعربية والإنسانية وغيرها.</p>
-      <div class="bkc"><span>الكتب المطبوعة</span><span>المخطوطات</span><span>التحقيقات</span><span>الدواوين الشعرية</span><span>الترجمات</span></div>
+      <span class="eyebrow">مكتبة</span>
+      <h2>مؤلفات التشاديين <span class="bn" id="bN"></span></h2>
+      <p>كتب العلماء والباحثين التشاديين ومحقّقاتهم ومخطوطاتهم ودواوينهم وترجماتهم، من غير البحوث والرسائل الجامعية.</p>
+      <div class="bkacts"><button class="btn gold" type="button" id="bAddBtn">أضف كتابًا</button></div>
     </div>
     <div class="bki" aria-hidden="true"><svg viewBox="0 0 120 120" width="150" height="150"><rect x="18" y="22" width="22" height="80" rx="3" fill="#0b2a6f"/><rect x="42" y="16" width="22" height="86" rx="3" fill="#f5b800"/><rect x="66" y="26" width="20" height="76" rx="3" fill="#b3262e"/><rect x="86" y="30" width="18" height="72" rx="3" fill="#b8743c" transform="rotate(8 95 66)"/><path d="M22 36h14M22 42h14M46 30h14M46 36h14M70 40h12M70 46h12" stroke="#fff" stroke-width="2" opacity=".75"/><rect x="10" y="102" width="100" height="6" rx="3" fill="#0b2a6f" opacity=".5"/></svg></div>
+  </div>
+  <div class="bbar"><input id="bq" type="search" placeholder="ابحث بعنوان الكتاب أو المؤلف أو المحقق…" aria-label="بحث في المؤلفات"><div class="chips bchips" id="bTypes"></div></div>
+  <div class="list blist" id="bList"></div>
+  <div class="pager" id="bPager"></div>
+  <div class="bformbox" id="bFormBox" hidden>
+    <h3>أضف كتابًا</h3>
+    <p class="note">أضف كتابك، أو كتابًا تعرفه لعالم أو باحث تشادي. تراجعه الإدارة قبل نشره، ولا يلزمك تسجيل دخول.</p>
+    <form id="bf" novalidate></form>
+    <datalist id="pressList"></datalist>
   </div>
 </div></section>
 
@@ -520,6 +543,6 @@ footer .wrap{display:block}
   <div class="da"><button class="btn" id="dCopy" type="button">نسخ التوثيق</button><a class="btn red" id="dLink" target="_blank" rel="noopener">فتح الرسالة</a><button class="ghost" id="dDel" type="button">حذف</button><button class="ghost" id="dClose" type="button">إغلاق</button></div>
 </dialog>
 
-<script type="module" src="app.js?v=202612231703"></script>
+<script type="module" src="app.js?v=202612261525"></script>
 </body>
 </html>
